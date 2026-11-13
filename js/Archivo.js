@@ -95,3 +95,16 @@ async function guardarArchivo(listaCampagnas, listaPotreros, listaCultivos) {
     await escritura.write(serializarDatos(listaCampagnas, listaPotreros, listaCultivos));
     await escritura.close();
 }
+
+
+
+//--------------------------Uso en Netlify----------------------------------
+const URL_DATOS_POR_DEFECTO = "datos.json";
+
+async function abrirArchivoPorDefecto() {
+    const resp = await fetch(URL_DATOS_POR_DEFECTO, { cache: "no-store" });
+    if (!resp.ok) {
+        throw new Error(`No se pudo cargar ${URL_DATOS_POR_DEFECTO} (${resp.status})`);
+    }
+    return procesarDatos(await resp.json());
+}

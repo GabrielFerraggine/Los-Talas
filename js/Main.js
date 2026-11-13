@@ -426,3 +426,23 @@ document.getElementById("btnGuardarServidor").addEventListener("click", async ()
 		mostrarError(error);
 	}
 });
+
+
+
+//-------------------------init para Netlify------------------
+async function init() {
+    try {
+        const datos = await abrirArchivoPorDefecto();
+        listaCampagnas = datos.listaCampagnas;
+        listaPotreros = datos.listaPotreros;
+        listaCultivos = datos.listaCultivos;
+        hayCambiosSinGuardar = false;
+        hayCambiosEnEdicion = false;
+        renderizarDatos();
+        mostrarEstado("Datos cargados correctamente.", "success");
+    } catch (error) {
+        mostrarError(error);
+    }
+}
+
+init();

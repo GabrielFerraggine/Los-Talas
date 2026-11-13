@@ -1,0 +1,324 @@
+{
+  "campagnas": [
+    {
+      "agnoInicio": 2015,
+      "tipoCampagna": "FINA",
+      "potreros": [
+        {
+          "numero": "1",
+          "hectareas": 74.18,
+          "cultivo": "CEBADA",
+          "hectareasSembradas": 14
+        },
+        {
+          "numero": "2",
+          "hectareas": 71.48,
+          "cultivo": "CEBADA",
+          "hectareasSembradas": 58
+        },
+        {
+          "numero": "3",
+          "hectareas": 66.86,
+          "cultivo": "CEBADA",
+          "hectareasSembradas": 62
+        },
+        {
+          "numero": "4",
+          "hectareas": 17.19,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "5",
+          "hectareas": 59.43,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "6",
+          "hectareas": 27.97,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "7",
+          "hectareas": 58.34,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "8",
+          "hectareas": 65.93,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "9A",
+          "hectareas": 49,
+          "cultivo": "CEBADA",
+          "hectareasSembradas": 25
+        },
+        {
+          "numero": "9B",
+          "hectareas": 33.72,
+          "cultivo": "CEBADA",
+          "hectareasSembradas": 24
+        },
+        {
+          "numero": "10A",
+          "hectareas": 35.04,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "10B",
+          "hectareas": 34,
+          "cultivo": "CEBADA",
+          "hectareasSembradas": 23
+        }
+      ]
+    },
+    {
+      "agnoInicio": 2015,
+      "tipoCampagna": "GRUESA",
+      "potreros": [
+        {
+          "numero": "1",
+          "hectareas": 74.18,
+          "cultivo": "SOJA",
+          "hectareasSembradas": 53
+        },
+        {
+          "numero": "2",
+          "hectareas": 71.48,
+          "cultivo": "SOJA_2DA",
+          "hectareasSembradas": 30
+        },
+        {
+          "numero": "3",
+          "hectareas": 66.86,
+          "cultivo": "SOJA_2DA",
+          "hectareasSembradas": 48
+        },
+        {
+          "numero": "4",
+          "hectareas": 17.19,
+          "cultivo": "SOJA",
+          "hectareasSembradas": 17
+        },
+        {
+          "numero": "5",
+          "hectareas": 59.43,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "6",
+          "hectareas": 27.97,
+          "cultivo": "SOJA",
+          "hectareasSembradas": 26
+        },
+        {
+          "numero": "7",
+          "hectareas": 58.34,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "8",
+          "hectareas": 65.93,
+          "cultivo": "SOJA",
+          "hectareasSembradas": 62
+        },
+        {
+          "numero": "9A",
+          "hectareas": 49,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "9B",
+          "hectareas": 33.72,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "10A",
+          "hectareas": 35.04,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "10B",
+          "hectareas": 34,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        }
+      ]
+    },
+    {
+      "agnoInicio": 2014,
+      "tipoCampagna": "GRUESA",
+      "potreros": [
+        {
+          "numero": "1",
+          "hectareas": 74.18,
+          "cultivo": "GIRASOL",
+          "hectareasSembradas": 50
+        },
+        {
+          "numero": "2",
+          "hectareas": 71.48,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "3",
+          "hectareas": 66.86,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "4",
+          "hectareas": 17.19,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "5",
+          "hectareas": 59.43,
+          "cultivo": "MAIZ",
+          "hectareasSembradas": 25
+        },
+        {
+          "numero": "6",
+          "hectareas": 27.97,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "7",
+          "hectareas": 58.34,
+          "cultivo": "SOJA",
+          "hectareasSembradas": 52
+        },
+        {
+          "numero": "8",
+          "hectareas": 65.93,
+          "cultivo": "SORGO_F",
+          "hectareasSembradas": 33
+        },
+        {
+          "numero": "9A",
+          "hectareas": 49,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "9B",
+          "hectareas": 33.72,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "10A",
+          "hectareas": 35.04,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        },
+        {
+          "numero": "10B",
+          "hectareas": 34,
+          "cultivo": "SIN_SEMBRAR",
+          "hectareasSembradas": 0
+        }
+      ]
+    }
+  ],
+  "potreros": [
+    {
+      "numero": "1",
+      "hectareas": 74.18,
+      "cultivo": "GIRASOL",
+      "hectareasSembradas": 50
+    },
+    {
+      "numero": "2",
+      "hectareas": 71.48,
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
+    },
+    {
+      "numero": "3",
+      "hectareas": 66.86,
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
+    },
+    {
+      "numero": "4",
+      "hectareas": 17.19,
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
+    },
+    {
+      "numero": "5",
+      "hectareas": 59.43,
+      "cultivo": "MAIZ",
+      "hectareasSembradas": 25
+    },
+    {
+      "numero": "6",
+      "hectareas": 27.97,
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
+    },
+    {
+      "numero": "7",
+      "hectareas": 58.34,
+      "cultivo": "SOJA",
+      "hectareasSembradas": 52
+    },
+    {
+      "numero": "8",
+      "hectareas": 65.93,
+      "cultivo": "SORGO_F",
+      "hectareasSembradas": 33
+    },
+    {
+      "numero": "9A",
+      "hectareas": 49,
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
+    },
+    {
+      "numero": "9B",
+      "hectareas": 33.72,
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
+    },
+    {
+      "numero": "10A",
+      "hectareas": 35.04,
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
+    },
+    {
+      "numero": "10B",
+      "hectareas": 34,
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
+    }
+  ],
+  "listaCultivos": [
+    "Cebada",
+    "Girasol",
+    "Maíz",
+    "Rye Grass",
+    "Soja",
+    "Soja 2da",
+    "Sorgo f",
+    "Trigo",
+    "Pasturas",
+    "VI CN"
+  ]
+}

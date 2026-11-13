@@ -1,0 +1,97 @@
+const URL_SERVIDOR = "http://localhost:3000"; 
+const API_KEY = "";                           
+
+let manejadorDelArchivo = null;
+
+function serializarDatos(listaCampagnas, listaPotreros, listaCultivos) {
+    return JSON.stringify(
+        { campagnas: listaCampagnas, potreros: listaPotreros, listaCultivos },
+        null,
+        2
+    );
+}
+
+//Procesa los datos para ambos en local y servidor
+function procesarDatos(data) {
+    if (
+        !data ||
+        !Array.isArray(data.campagnas) ||
+        !Array.isArray(data.listaCultivos) ||
+        (Object.prototype.hasOwnProperty.call(data, "potreros") && !Array.isArray(data.potreros))
+    ) {
+        throw new Error("El JSON debe incluir las listas campagnas, potreros y listaCultivos.");
+    }
+
+    const listaCampagnas = data.campagnas.map(Campagna.fromJSON);
+    const ultimaCampagna = listaCampagnas[listaCampagnas.length - 1];
+    const listaPotreros = Array.isArray(data.potreros)
+        ? data.potreros.map(Potrero.fromJSON)
+        : ultimaCampagna
+            ? ultimaCampagna.crearPotrerosSinSembrar()
+            : [];
+
+    return { listaCampagnas, listaPotreros, listaCultivos: data.listaCultivos };
+}
+
+function cabeceras(extra = {}) {
+    return API_KEY ? { ...extra, "x-api-key": API_KEY } : extra;
+}
+
+//----------------------Servidor------------------------------
+async function cargarDesdeServidor() {
+    const resp = await fetch(`${URL_SERVIDOR}/cargar`, { headers: cabeceras() });
+
+    if (resp.status === 404) {
+        //Todavía no hay datos guardados
+        return { listaCampagnas: [], listaPotreros: [], listaCultivos: [] };
+    }
+    if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || `Error del servidor (${resp.status})`);
+    }
+
+    return procesarDatos(await resp.json());
+}
+
+async function guardarEnServidor(listaCampagnas, listaPotreros, listaCultivos) {
+    const resp = await fetch(`${URL_SERVIDOR}/guardar`, {
+        method: "POST",
+        headers: cabeceras({ "Content-Type": "application/json" }),
+        body: serializarDatos(listaCampagnas, listaPotreros, listaCultivos)
+    });
+
+    const resultado = await resp.json().catch(() => ({}));
+    if (!resp.ok || !resultado.ok) {
+        throw new Error(resultado.error || `Error del servidor (${resp.status})`);
+    }
+    return resultado;
+}
+
+//------------------------ Archivo local----------------------------
+async function abrirArchivo() {
+    if (typeof window.showOpenFilePicker !== "function") {
+        throw new Error("Este navegador no permite abrir archivos desde la aplicación.");
+    }
+    const [archivoSeleccionado] = await window.showOpenFilePicker({
+        types: [{ description: "JSON", accept: { "application/json": [".json"] } }]
+    });
+    const archivo = await archivoSeleccionado.getFile();
+    const resultado = procesarDatos(JSON.parse(await archivo.text()));
+    manejadorDelArchivo = archivoSeleccionado;
+    return resultado;
+}
+
+async function guardarArchivo(listaCampagnas, listaPotreros, listaCultivos) {
+    if (!manejadorDelArchivo) {
+        if (typeof window.showSaveFilePicker !== "function") {
+            throw new Error("Este navegador no permite guardar archivos desde la aplicación.");
+        }
+        manejadorDelArchivo = await window.showSaveFilePicker({
+            suggestedName: "datos.json",
+            types: [{ description: "JSON", accept: { "application/json": [".json"] } }]
+        });
+    }
+    const escritura = await manejadorDelArchivo.createWritable();
+    await escritura.write(serializarDatos(listaCampagnas, listaPotreros, listaCultivos));
+    await escritura.close();
+}

@@ -1,0 +1,428 @@
+let listaCampagnas = [];
+let listaPotreros = [];
+let listaCultivos = [];
+let hayCambiosSinGuardar = false;
+let hayCambiosEnEdicion = false;
+
+window.addEventListener("beforeunload", (e) => {
+	if (hayCambiosSinGuardar || hayCambiosEnEdicion) {
+		e.preventDefault();
+		e.returnValue = "";
+	}
+});
+
+const selectorTema = document.querySelector("#modoOscuro");
+const estadoApp = document.querySelector("#estado-app");
+const temaGuardado = localStorage.getItem("tema");
+const temaInicial = temaGuardado === "light" || temaGuardado === "dark"
+	? temaGuardado
+	: (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+document.documentElement.dataset.theme = temaInicial;
+selectorTema.checked = temaInicial === "dark";
+selectorTema.addEventListener("change", () => {
+	const tema = selectorTema.checked ? "dark" : "light";
+	document.documentElement.dataset.theme = tema;
+	localStorage.setItem("tema", tema);
+});
+
+//--------------------------Superficies------------------------------
+function obtenerColorCultivo(nombreCultivo) {
+	//Deben estar mapeados en orden
+    const colores = {
+        "Cebada": "#A3A06F",
+        "Girasol": "#7C3F99",
+        "Maíz": "#FFBA00",
+        "Rye Grass": "#00AF5C",
+        "Soja": "#00AEEF",
+        "Soja 2da": "#75C6E7",
+        "Sorgo f": "#FFF200",
+        "Trigo": "#ED1C24",
+        "Pasturas": "#007236",
+        "VI CN": "#C4D6A4"
+    };
+	//Gris como color de backup
+    return colores[nombreCultivo] || "#CCCCCC"; 
+}
+
+function actualizarColoresLotes(campagna) {
+	const poligonos = document.querySelectorAll("#capas .lote[data-potrero]");
+	if (!campagna) {
+		poligonos.forEach(poligono => poligono.style.fill = "transparent");
+		redibujarZonasExcluidas();
+		return;
+	}
+
+	const cultivosPorPotrero = new Map(
+		campagna.getPotreros().map(potrero => [potrero.getNumero(), potrero])
+	);
+	poligonos.forEach(poligono => {
+		const potrero = cultivosPorPotrero.get(poligono.dataset.potrero);
+		const estaSembrado = potrero &&
+			potrero.getCultivo() !== Cultivo.SIN_SEMBRAR &&
+			potrero.getHectareasSembradas() > 0;
+		poligono.style.fill = estaSembrado
+			? obtenerColorCultivo(potrero.getCultivo())
+			: "transparent";
+	});
+	redibujarZonasExcluidas();
+}
+
+const formCampagna = document.querySelector("#nuevaCampagnaForm");
+let enNuevaCampagna = true;
+
+const cuerpoPotreros = document.querySelector("#potreros-cuerpo");
+const superficies = document.querySelector("#superficies");
+const selectorAgno = document.querySelector("#agno");
+const selectorCampagna = document.querySelector("#campagna");
+
+let enEdicion = false;
+const botonEditarPotreros = document.querySelector("#btnEditarPotreros");
+const botonCancelarPotreros = document.querySelector("#btnCancelarPotreros");
+
+function mostrarEstado(mensaje, tipo) {
+	estadoApp.textContent = mensaje;
+	estadoApp.dataset.tipo = tipo;
+	estadoApp.hidden = false;
+}
+
+function mostrarError(error) {
+	if (error && error.name === "AbortError") {
+		return;
+	}
+	const mensaje = error instanceof Error ? error.message : String(error);
+	mostrarEstado(mensaje || "Ocurrió un error inesperado.", "error");
+}
+
+//Crea un input, no admite valores numericos negativos
+function crearInput(tipo, valor, clave) {
+	const input = document.createElement("input");
+	input.type = tipo;
+	input.value = valor;
+	input.dataset.campo = clave;
+	if(tipo === "number") {
+		input.min = 0;
+		input.step = "any";
+	}
+	return input;
+}
+
+//La funcion crea un select generico pudiendo recibir cualquiera de los tipos de la aplicacion
+function crearSelect(valorActual, opciones, nombreOpciones) {
+	const select = document.createElement("select");
+	select.dataset.campo = nombreOpciones;
+	for(const opcion of Object.values(opciones)) {
+		const op = document.createElement("option");
+		op.value = opcion;
+		op.textContent = opcion;
+		op.selected = opcion === valorActual;
+		select.appendChild(op);
+	}
+	return select;
+}
+//Comprueba los cambios en los potreros
+function guardarPotrero() {
+	const campagna = listaCampagnas.find(
+		item => String(item.getAgnoInicio()) === selectorAgno.value &&
+			item.getTipoCampagna() === selectorCampagna.value
+	);
+	if (!campagna) {
+		throw new Error("No hay una campaña seleccionada para actualizar.");
+	}
+	const cambios = [];
+
+	for(const fila of cuerpoPotreros.querySelectorAll("tr")) {
+		const cultivo = fila.querySelector('[data-campo="cultivo"]').value;
+		cambios.push({
+			numero: fila.dataset.numero,
+			hectareas: parseFloat(fila.querySelector('[data-campo="hectareas"]').value),
+			hectareasSembradas: parseFloat(fila.querySelector('[data-campo="hectareasSembradas"]').value),
+			cultivo
+		});
+	}
+
+	const huboCambios = cambios.some(cambio => {
+		const potrero = campagna.getPotreros().find(item => item.getNumero() === cambio.numero);
+		return !potrero ||
+			potrero.getHectareas() !== cambio.hectareas ||
+			potrero.getCultivo() !== cambio.cultivo ||
+			potrero.getHectareasSembradas() !== cambio.hectareasSembradas;
+	});
+	campagna.actualizarPotreros(cambios);
+	return huboCambios;
+}
+function nuevaCampagna() {
+	const datosForm = new FormData(formCampagna);
+	const agnoInic = parseInt(datosForm.get("agnoCampagnaForm"));
+	const tipoCampagna = datosForm.get("tipoCampagnaForm");
+
+	if(listaCampagnas.some(campagna => campagna.getAgnoInicio()===agnoInic && campagna.getTipoCampagna()===tipoCampagna)) {
+		throw new Error("La campaña ya existe.");
+	}
+	const nuevaCampagna = new Campagna(agnoInic, tipoCampagna, listaPotreros);
+	listaCampagnas.push(nuevaCampagna);
+	hayCambiosSinGuardar = true;
+	actualizarSelectores(agnoInic, tipoCampagna);
+	renderizarDatos();
+}
+
+//La funcion actualiza los años de campaña disponibles
+function actualizarSelectores(agnoSeleccionado, tipoSeleccionado) {
+	selectorAgno.replaceChildren();
+	selectorCampagna.replaceChildren();
+
+	//Si no hay campañas disponibles
+	if (listaCampagnas.length === 0) {
+		for (const [select, texto] of [
+			[selectorAgno, "Sin campaña"],
+			[selectorCampagna, "Sin tipo"]
+		]) {
+			const opcion = document.createElement("option");
+			opcion.value = "";
+			opcion.textContent = texto;
+			opcion.selected = true;
+			select.appendChild(opcion);
+			select.disabled = true;
+		}
+		return null;
+	}
+
+	const agnos = [...new Set(listaCampagnas.map(campagna => campagna.getAgnoInicio()))]
+		.sort((a, b) => a-b);
+	//Generar las opciones de años de campaña
+	for (const agno of agnos) {
+		const campagna = listaCampagnas.find(item => item.getAgnoInicio() === agno);
+		const opcion = document.createElement("option");
+		opcion.value = String(agno);
+		opcion.textContent = `${agno}-${campagna.getAgnoFin()}`;
+		selectorAgno.appendChild(opcion);
+	}
+	selectorAgno.disabled = enEdicion;
+	//Si no hay un año seleccionado toma el primero de la lista
+	selectorAgno.value = agnos.some(agno => String(agno) === String(agnoSeleccionado))
+		? String(agnoSeleccionado)
+		: String(listaCampagnas[0].getAgnoInicio());
+
+	//Filtra por las campaña del año seleccionado
+	const campagnasDelAgno = listaCampagnas.filter(
+		campagna => String(campagna.getAgnoInicio()) === selectorAgno.value
+	);
+	//Filtra los tipos disponibles
+	const tipos = Object.values(TipoCampagna).filter(tipo =>
+		campagnasDelAgno.some(campagna => campagna.getTipoCampagna() === tipo)
+	);
+	//Crea las opciones de tipos
+	for (const tipo of tipos) {
+		const opcion = document.createElement("option");
+		opcion.value = tipo;
+		opcion.textContent = tipo;
+		selectorCampagna.appendChild(opcion);
+	}
+	selectorCampagna.disabled = enEdicion;
+	selectorCampagna.value = tipos.includes(tipoSeleccionado)
+		? tipoSeleccionado
+		: campagnasDelAgno[0].getTipoCampagna();
+
+	return campagnasDelAgno.find(campagna =>
+		campagna.getTipoCampagna() === selectorCampagna.value
+	);
+}
+
+function renderizarDatos() {
+	const campagna = actualizarSelectores(selectorAgno.value, selectorCampagna.value);
+	cuerpoPotreros.replaceChildren();
+	superficies.replaceChildren();
+	botonEditarPotreros.disabled = !campagna;
+	botonCancelarPotreros.hidden = !enEdicion;
+	botonEditarPotreros.textContent = enEdicion ? "Guardar" : "Editar";
+	actualizarColoresLotes(campagna);
+
+	if (!campagna) {
+		enEdicion = false;
+		botonCancelarPotreros.hidden = true;
+		botonEditarPotreros.textContent = "Editar";
+		return;
+	}
+
+	//Cargar potreros
+	for (const potrero of campagna.getPotreros()) {
+		const fila = document.createElement("tr");
+		fila.dataset.numero = potrero.getNumero();
+
+		const cultivoActual = potrero.getCultivo() || Cultivo.SIN_SEMBRAR;
+
+		const datos = enEdicion
+			? [
+				potrero.getNumero(),
+				crearInput("number", potrero.getHectareas(), "hectareas"),
+				crearSelect(cultivoActual, Cultivo, "cultivo"),
+				crearInput("number", potrero.getHectareasSembradas(), "hectareasSembradas")
+			]
+			: [
+				potrero.getNumero(),
+				potrero.getHectareas(),
+				cultivoActual,
+				potrero.getHectareasSembradas()
+			];
+
+
+		for (const dato of datos) {
+			const columna = document.createElement("td");
+			if(dato instanceof Node) {
+				columna.appendChild(dato);
+			} else {
+				columna.textContent = dato;
+			}
+			fila.appendChild(columna);
+		}
+		cuerpoPotreros.appendChild(fila);
+	}
+
+	//Cargar superficies
+	for(const superficie of campagna.calcularSuperficies()) {
+		const fila = document.createElement("tr");
+
+		const cuadrado = document.createElement("span");
+		cuadrado.classList.add("cuadro-color");
+		cuadrado.style.backgroundColor = obtenerColorCultivo(superficie.getCultivo());
+
+		const datos = [
+			superficie.getCultivo(),
+			cuadrado,
+			superficie.getCantidad()
+		];
+		for(const dato of datos) {
+			const columna = document.createElement("td");
+			if (dato instanceof Node) {
+				columna.appendChild(dato);
+			} else {
+				columna.textContent = dato;
+			}
+			fila.appendChild(columna);
+		}
+		superficies.appendChild(fila);
+	}
+}
+
+selectorAgno.addEventListener("change", () => renderizarDatos());
+selectorCampagna.addEventListener("change", () => renderizarDatos());
+cuerpoPotreros.addEventListener("input", () => {
+	if (enEdicion) {
+		hayCambiosEnEdicion = true;
+	}
+});
+cuerpoPotreros.addEventListener("change", () => {
+	if (enEdicion) {
+		hayCambiosEnEdicion = true;
+	}
+});
+renderizarDatos();
+
+//-----------------------Manejo de datos-----------------------------
+document.getElementById("btnAbrir").addEventListener("click", async () => {
+	try {
+		const datos = await abrirArchivo();
+		listaCampagnas = datos.listaCampagnas;
+		listaPotreros = datos.listaPotreros;
+		listaCultivos = datos.listaCultivos;
+		hayCambiosSinGuardar = false;
+		hayCambiosEnEdicion = false;
+		renderizarDatos();
+		mostrarEstado("Archivo abierto correctamente.", "success");
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.getElementById("btnGuardar").addEventListener("click", async () => {
+	try {
+		if (enEdicion) {
+			if (guardarPotrero()) {
+				hayCambiosSinGuardar = true;
+			}
+			enEdicion = false;
+			hayCambiosEnEdicion = false;
+			renderizarDatos();
+		}
+		await guardarArchivo(listaCampagnas, listaPotreros, listaCultivos);
+		hayCambiosSinGuardar = false;
+		mostrarEstado("Archivo guardado correctamente.", "success");
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.getElementById("btnEditarPotreros").addEventListener("click", () => {
+	if (!enEdicion) {
+		enEdicion = true;
+		renderizarDatos();
+		return;
+	}
+	try {
+		if (guardarPotrero()) {
+			hayCambiosSinGuardar = true;
+		}
+		enEdicion = false;
+		hayCambiosEnEdicion = false;
+		renderizarDatos();
+		mostrarEstado("Potreros actualizados correctamente.", "success");
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.getElementById("btnCancelarPotreros").addEventListener("click", () => {
+	enEdicion = false;
+	hayCambiosEnEdicion = false;
+	renderizarDatos();
+	mostrarEstado("Se descartaron los cambios de los potreros.", "success");
+});
+document.getElementById("btnNuevaCampagna").addEventListener("click", () => {
+	if(!enNuevaCampagna) {
+		enNuevaCampagna = true;
+		formCampagna.hidden = enNuevaCampagna;
+		document.querySelector("#btnNuevaCampagna").textContent = "Nueva campaña";
+	} else {
+		enNuevaCampagna = false;
+		formCampagna.hidden = enNuevaCampagna;
+		document.querySelector("#btnNuevaCampagna").textContent = "Cancelar nueva campaña";
+	}
+});
+document.getElementById("bntCrearNuevaCampagna").addEventListener("click", () => {
+	try {
+		nuevaCampagna();
+		enNuevaCampagna = true;
+		formCampagna.hidden = enNuevaCampagna;
+		document.querySelector("#btnNuevaCampagna").textContent = "Nueva campaña";
+		mostrarEstado("Campaña creada correctamente.", "success");
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.getElementById("btnAbrirServidor").addEventListener("click", async () => {
+	try {
+		const datos = await cargarDesdeServidor();
+		listaCampagnas = datos.listaCampagnas;
+		listaPotreros = datos.listaPotreros;
+		listaCultivos = datos.listaCultivos;
+		hayCambiosSinGuardar = false;
+		hayCambiosEnEdicion = false;
+		renderizarDatos();
+		mostrarEstado("Comunicacion correcta con el servidor.", "success");
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.getElementById("btnGuardarServidor").addEventListener("click", async () => {
+	try {
+		if (enEdicion) {
+			if (guardarPotrero()) {
+				hayCambiosSinGuardar = true;
+			}
+			enEdicion = false;
+			hayCambiosEnEdicion = false;
+			renderizarDatos();
+		}
+		await guardarEnServidor(listaCampagnas, listaPotreros, listaCultivos);
+		hayCambiosSinGuardar = false;
+		mostrarEstado("Archivo guardado en servidor correctamente.", "success");
+	} catch (error) {
+		mostrarError(error);
+	}
+});

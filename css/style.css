@@ -1,0 +1,180 @@
+:root {
+    --fuente: "Calibri", "Candara", Segoe, "Segoe UI", Optima, Arial, sans-serif;
+    
+    --tamagno-fuente: 0.915rem; 
+    --bg:#c8c8c6;
+    --paper:#d8d7d7;
+    --ink:#222;
+    --muted:#666;
+    --hl:#cfe3c4;
+    --green:#4a5d23;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #1c1d1b;
+        --paper: #26271f;
+        --ink: #e8e6dc;
+        --muted: #a09e92;
+        --hl: #3d5230;
+        --green: #9cba5a;
+    }
+}
+body {
+    font-family: var(--fuente);
+    font-size: var(--tamagno-fuente);
+    color: #333333;
+    background:var(--bg);
+    color:var(--ink);
+}
+article {
+    display: flex;
+    align-items: center;
+    justify-content:space-around;
+}
+header {
+    display: flex;
+    justify-content: center;
+    
+}
+h1{
+    font-size:2rem;
+    justify-content: center;
+}
+p {
+    color:var(--muted);
+    font-size:3rem;
+    text-align:center
+}
+nav {
+    display: flex;
+    padding: 1%;
+    padding-left: 5%;
+    padding-right: 5%;
+}
+nav button{
+    height: 1.5rem;
+}
+button, select, input {
+    background-color: var(--hl);
+}
+button:hover {
+    background-color: var(--green);
+}
+.estado-app {
+    margin: 0.75rem 0;
+    padding: 0.75rem 1rem;
+    border-left: 0.3rem solid var(--green);
+    color: var(--ink);
+    background: var(--paper);
+}
+.estado-app[data-tipo="error"] {
+    border-left-color: #b42318;
+}
+.theme-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-left: auto;
+    cursor: pointer;
+}
+.theme-switch input {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    width: 2.75rem;
+    height: 1.5rem;
+    flex: 0 0 2.75rem;
+    margin: 0;
+    padding: 0.15rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--muted);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+.theme-switch input::before {
+    content: "";
+    display: block;
+    width: 1.2rem;
+    height: 1.2rem;
+    border-radius: 50%;
+    background: var(--paper);
+    transition: transform 0.2s ease;
+}
+.theme-switch input:checked {
+    background: var(--green);
+}
+.theme-switch input:checked::before {
+    transform: translateX(1.25rem);
+}
+.theme-switch input:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+svg{
+    min-width:100%;
+    min-height: 50%;
+    height:auto;
+    background:var(--paper);
+    border:1px solid var(--muted)
+}
+#seccion-plano {
+    width: 30%;
+}
+#seccion-campagna {
+    border: 1px solid black;
+    text-align: center;
+}
+
+#seccion-campagna h1, h2{
+    background-color: #03060f;
+    color: white;
+    padding: 1%;
+    text-align: center;
+}
+#seccion-central td{
+    width: 15%;
+}
+#potreros-cuerpo td, #superficies td, #nuevaCampagnaForm {
+    border: 1px solid black;
+    padding: 1%;
+    text-align: center;
+    font-family: var(--fuente);
+    font-size: var(--tamagno-fuente);
+}
+
+.cuadro-color {
+    display: inline-block;   
+    width: 15px;              
+    height: 15px;             
+    margin-right: 8px;        
+    vertical-align: middle;  
+    border: 1px solid #ccc;   
+}
+.lote{
+    fill:transparent;
+    stroke:var(--ink);
+    stroke-width:1;
+    cursor:pointer
+}
+.numero{
+    font:22px Arial,sans-serif;
+    fill:var(--ink);
+    pointer-events:none
+}
+.subdivision{
+    font:22px Arial,sans-serif;
+    fill:var(--ink);
+    pointer-events:none
+}
+.dash{
+    fill:none;
+    stroke:var(--ink);
+    stroke-width:.8;
+    stroke-dasharray:3 2
+}
+.camino{
+    font:italic 20px Arial,sans-serif;
+    fill:var(--muted)
+}

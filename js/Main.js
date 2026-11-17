@@ -1,6 +1,7 @@
 let listaCampagnas = [];
 let listaPotreros = [];
 let listaCultivos = [];
+let coloresCultivos = {};
 let hayCambiosSinGuardar = false;
 let hayCambiosEnEdicion = false;
 
@@ -27,21 +28,8 @@ selectorTema.addEventListener("change", () => {
 
 //--------------------------Superficies------------------------------
 function obtenerColorCultivo(nombreCultivo) {
-	//Deben estar mapeados en orden
-    const colores = {
-        "Cebada": "#A3A06F",
-        "Girasol": "#7C3F99",
-        "Maíz": "#FFBA00",
-        "Rye Grass": "#00AF5C",
-        "Soja": "#00AEEF",
-        "Soja 2da": "#75C6E7",
-        "Sorgo f": "#FFF200",
-        "Trigo": "#ED1C24",
-        "Pasturas": "#007236",
-        "VI CN": "#C4D6A4"
-    };
 	//Gris como color de backup
-    return colores[nombreCultivo] || "#CCCCCC"; 
+    return coloresCultivos[nombreCultivo] || "#CCCCCC";
 }
 
 function actualizarColoresLotes(campagna) {
@@ -74,7 +62,6 @@ const cuerpoPotreros = document.querySelector("#potreros-cuerpo");
 const superficies = document.querySelector("#superficies");
 const selectorAgno = document.querySelector("#agno");
 const selectorCampagna = document.querySelector("#campagna");
-
 let enEdicion = false;
 const botonEditarPotreros = document.querySelector("#btnEditarPotreros");
 const botonCancelarPotreros = document.querySelector("#btnCancelarPotreros");
@@ -99,6 +86,7 @@ function crearInput(tipo, valor, clave) {
 	input.type = tipo;
 	input.value = valor;
 	input.dataset.campo = clave;
+	input.classList.add("input-reducido");
 	if(tipo === "number") {
 		input.min = 0;
 		input.step = "any";
@@ -158,7 +146,15 @@ function nuevaCampagna() {
 	if(listaCampagnas.some(campagna => campagna.getAgnoInicio()===agnoInic && campagna.getTipoCampagna()===tipoCampagna)) {
 		throw new Error("La campaña ya existe.");
 	}
-	const nuevaCampagna = new Campagna(agnoInic, tipoCampagna, listaPotreros);
+	const potrerosSinSembrar = listaPotreros.map(potrero =>
+		new Potrero(
+			potrero.getNumero(),
+			potrero.getHectareas(),
+			Cultivo.SIN_SEMBRAR,
+			0
+		)
+	);
+	const nuevaCampagna = new Campagna(agnoInic, tipoCampagna, potrerosSinSembrar);
 	listaCampagnas.push(nuevaCampagna);
 	hayCambiosSinGuardar = true;
 	actualizarSelectores(agnoInic, tipoCampagna);
@@ -242,7 +238,6 @@ function renderizarDatos() {
 		botonEditarPotreros.textContent = "Editar";
 		return;
 	}
-
 	//Cargar potreros
 	for (const potrero of campagna.getPotreros()) {
 		const fila = document.createElement("tr");
@@ -324,6 +319,7 @@ document.getElementById("btnAbrir").addEventListener("click", async () => {
 		listaCampagnas = datos.listaCampagnas;
 		listaPotreros = datos.listaPotreros;
 		listaCultivos = datos.listaCultivos;
+		coloresCultivos = datos.coloresCultivos;
 		hayCambiosSinGuardar = false;
 		hayCambiosEnEdicion = false;
 		renderizarDatos();
@@ -342,7 +338,7 @@ document.getElementById("btnGuardar").addEventListener("click", async () => {
 			hayCambiosEnEdicion = false;
 			renderizarDatos();
 		}
-		await guardarArchivo(listaCampagnas, listaPotreros, listaCultivos);
+		await guardarArchivo(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos);
 		hayCambiosSinGuardar = false;
 		mostrarEstado("Archivo guardado correctamente.", "success");
 	} catch (error) {
@@ -401,6 +397,7 @@ document.getElementById("btnAbrirServidor").addEventListener("click", async () =
 		listaCampagnas = datos.listaCampagnas;
 		listaPotreros = datos.listaPotreros;
 		listaCultivos = datos.listaCultivos;
+		coloresCultivos = datos.coloresCultivos;
 		hayCambiosSinGuardar = false;
 		hayCambiosEnEdicion = false;
 		renderizarDatos();
@@ -419,7 +416,7 @@ document.getElementById("btnGuardarServidor").addEventListener("click", async ()
 			hayCambiosEnEdicion = false;
 			renderizarDatos();
 		}
-		await guardarEnServidor(listaCampagnas, listaPotreros, listaCultivos);
+		await guardarEnServidor(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos);
 		hayCambiosSinGuardar = false;
 		mostrarEstado("Archivo guardado en servidor correctamente.", "success");
 	} catch (error) {
@@ -436,6 +433,7 @@ async function init() {
         listaCampagnas = datos.listaCampagnas;
         listaPotreros = datos.listaPotreros;
         listaCultivos = datos.listaCultivos;
+        coloresCultivos = datos.coloresCultivos;
         hayCambiosSinGuardar = false;
         hayCambiosEnEdicion = false;
         renderizarDatos();

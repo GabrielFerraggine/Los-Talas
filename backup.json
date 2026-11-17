@@ -320,5 +320,17 @@
     "Trigo",
     "Pasturas",
     "VI CN"
-  ]
+  ],
+  "coloresCultivos": {
+    "Cebada": "#A3A06F",
+    "Girasol": "#7C3F99",
+    "Maíz": "#FFBA00",
+    "Rye Grass": "#00AF5C",
+    "Soja": "#00AEEF",
+    "Soja 2da": "#75C6E7",
+    "Sorgo f": "#FFF200",
+    "Trigo": "#ED1C24",
+    "Pasturas": "#007236",
+    "VI CN": "#C4D6A4"
+  }
 }

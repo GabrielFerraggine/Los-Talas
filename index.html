@@ -32,63 +32,67 @@
                 <g id="capas"></g>
             </svg>
         </section>
+        <section id="seccion-superficie">
+                <div class="potreros-contenido">
+                    <table>
+                        <thead>
+                            <h2>SUPERFICIE (Has)</h2>
+                            <tr>
+                                <th>Cultivo</th>
+                                <th>Color</th>
+                                <th>Superficie</th>
+                            </tr>
+                        </thead>
+                        <tbody id="superficies"></tbody>
+                    </table>
+                </div>
+        </section>
         <div id="seccion-central">
-            <section id="seccion-form">
-                <form id="nuevaCampagnaForm" hidden>
-                    <h2>Nueva campaña</h2>
-                    <h3>Año de inicio de la campaña</h3>
-                    <input type="number" id="agnoCampagnaForm" name="agnoCampagnaForm" value=2000> 
-                    <h3>Tipo de campaña</h3>
-                    <select id="tipoCampagnaForm" name="tipoCampagnaForm">
-                        <option value="Gruesa">Gruesa</option>
-                        <option value="Fina">Fina</option>
-                    </select>
-                    <button type="button" id="bntCrearNuevaCampagna">Crear nueva campaña</button>
-                </form>
-            </section>
-            <section id="seccion-campagna">
-                <h1>Campaña</h1>
-                <label for="agno">Año</label>
-                <select id="agno"></select>
-                <label for="campagna">Tipo</label>
-                <select id="campagna"></select>
-                <button id="btnNuevaCampagna">Nueva Campaña</button>
-            </section>
-            <section id="seccion-superficie">
+            <div class="potreros-contenido">  
+                <section id="seccion-campagna">
+                    <h1>Campaña</h1>
+                    <label for="agno">Año</label>
+                    <select id="agno"></select>
+                    <label for="campagna">Tipo</label>
+                    <select id="campagna"></select>
+                    <button id="btnNuevaCampagna">Nueva Campaña</button>
+                    <section id="seccion-form">
+                        <form id="nuevaCampagnaForm" hidden>
+                            <h2>Nueva campaña</h2>
+                            <h3>Año de inicio de la campaña</h3>
+                            <input type="number" id="agnoCampagnaForm" name="agnoCampagnaForm" value=2000> 
+                            <h3>Tipo de campaña</h3>
+                            <select id="tipoCampagnaForm" name="tipoCampagnaForm">
+                                <option value="Gruesa">Gruesa</option>
+                                <option value="Fina">Fina</option>
+                            </select>
+                            <button type="button" id="bntCrearNuevaCampagna">Crear nueva campaña</button>
+                        </form>
+                    </section>
+                </section>
+            </div>
+        </div>
+        <section id="seccion-potreros">
+            <div class="potreros-contenido">
+                <h2>POTREROS
+                    <button id="btnEditarPotreros">Editar</button>
+                    <button id="btnCancelarPotreros">Cancelar</button>
+                </h2>
                 <table>
                     <thead>
-                        <h2>SUPERFICIE (Has)</h2>
                         <tr>
+                            <th>Potrero</th>
+                            <th>Hectáreas</th>
                             <th>Cultivo</th>
-                            <th>Color</th>
-                            <th>Superficie</th>
+                            <th>Hectáreas sembradas</th>
                         </tr>
                     </thead>
-                    <tbody id="superficies"></tbody>
+                    <tbody id="potreros-cuerpo"></tbody>
                 </table>
-            </section>
-        </div>
-        <section id="seccion-potreros">    
-            <table>
-                <thead>
-                    <h2>POTREROS     
-                        <button id="btnEditarPotreros">Editar</button>
-                        <button id="btnCancelarPotreros">Cancelar</button>
-                    </h2>
-                    <tr>
-                        <th>Potrero</th>
-                        <th>Hectáreas</th>
-                        <th>Cultivo</th>
-                        <th>Hectáreas sembradas</th>
-                    </tr>
-                </thead>
-                <tbody id="potreros-cuerpo"></tbody>
-            </table>
+            </div>
         </section>
     </article>
-    <footer>
-
-    </footer>
+    <footer></footer>
     <script src="js/Mapa.js"></script>
     <script src="js/TipoCampagna.js"></script>
     <script src="js/Superficie.js"></script>

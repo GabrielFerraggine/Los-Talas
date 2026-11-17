@@ -3,9 +3,9 @@ const API_KEY = "";
 
 let manejadorDelArchivo = null;
 
-function serializarDatos(listaCampagnas, listaPotreros, listaCultivos) {
+function serializarDatos(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos) {
     return JSON.stringify(
-        { campagnas: listaCampagnas, potreros: listaPotreros, listaCultivos },
+        { campagnas: listaCampagnas, potreros: listaPotreros, listaCultivos, coloresCultivos },
         null,
         2
     );
@@ -17,6 +17,8 @@ function procesarDatos(data) {
         !data ||
         !Array.isArray(data.campagnas) ||
         !Array.isArray(data.listaCultivos) ||
+        (Object.prototype.hasOwnProperty.call(data, "coloresCultivos") &&
+            (!data.coloresCultivos || typeof data.coloresCultivos !== "object" || Array.isArray(data.coloresCultivos))) ||
         (Object.prototype.hasOwnProperty.call(data, "potreros") && !Array.isArray(data.potreros))
     ) {
         throw new Error("El JSON debe incluir las listas campagnas, potreros y listaCultivos.");
@@ -30,7 +32,12 @@ function procesarDatos(data) {
             ? ultimaCampagna.crearPotrerosSinSembrar()
             : [];
 
-    return { listaCampagnas, listaPotreros, listaCultivos: data.listaCultivos };
+    return {
+        listaCampagnas,
+        listaPotreros,
+        listaCultivos: data.listaCultivos,
+        coloresCultivos: data.coloresCultivos || {}
+    };
 }
 
 function cabeceras(extra = {}) {
@@ -43,7 +50,7 @@ async function cargarDesdeServidor() {
 
     if (resp.status === 404) {
         //Todavía no hay datos guardados
-        return { listaCampagnas: [], listaPotreros: [], listaCultivos: [] };
+        return { listaCampagnas: [], listaPotreros: [], listaCultivos: [], coloresCultivos: {} };
     }
     if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
@@ -53,11 +60,11 @@ async function cargarDesdeServidor() {
     return procesarDatos(await resp.json());
 }
 
-async function guardarEnServidor(listaCampagnas, listaPotreros, listaCultivos) {
+async function guardarEnServidor(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos) {
     const resp = await fetch(`${URL_SERVIDOR}/guardar`, {
         method: "POST",
         headers: cabeceras({ "Content-Type": "application/json" }),
-        body: serializarDatos(listaCampagnas, listaPotreros, listaCultivos)
+        body: serializarDatos(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos)
     });
 
     const resultado = await resp.json().catch(() => ({}));
@@ -81,7 +88,7 @@ async function abrirArchivo() {
     return resultado;
 }
 
-async function guardarArchivo(listaCampagnas, listaPotreros, listaCultivos) {
+async function guardarArchivo(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos) {
     if (!manejadorDelArchivo) {
         if (typeof window.showSaveFilePicker !== "function") {
             throw new Error("Este navegador no permite guardar archivos desde la aplicación.");
@@ -92,7 +99,7 @@ async function guardarArchivo(listaCampagnas, listaPotreros, listaCultivos) {
         });
     }
     const escritura = await manejadorDelArchivo.createWritable();
-    await escritura.write(serializarDatos(listaCampagnas, listaPotreros, listaCultivos));
+    await escritura.write(serializarDatos(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos));
     await escritura.close();
 }
 

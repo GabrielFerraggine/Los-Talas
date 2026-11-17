@@ -29,6 +29,7 @@ body {
 }
 article {
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content:space-around;
 }
@@ -127,7 +128,7 @@ svg{
     text-align: center;
 }
 
-#seccion-campagna h1, h2{
+#seccion-campagna h1, h2 {
     background-color: #03060f;
     color: white;
     padding: 1%;
@@ -136,12 +137,24 @@ svg{
 #seccion-central td{
     width: 15%;
 }
-#potreros-cuerpo td, #superficies td, #nuevaCampagnaForm {
+#potreros-cuerpo td, #superficies td {
     border: 1px solid black;
     padding: 1%;
     text-align: center;
     font-family: var(--fuente);
     font-size: var(--tamagno-fuente);
+}
+.potreros-contenido {
+    width: fit-content;
+    max-width: 100%;
+}
+.potreros-contenido h2,
+.potreros-contenido table {
+    box-sizing: border-box;
+    width: 100%;
+}
+.potreros-contenido h2 {
+    margin: 0;
 }
 
 .cuadro-color {
@@ -177,4 +190,47 @@ svg{
 .camino{
     font:italic 20px Arial,sans-serif;
     fill:var(--muted)
+}
+
+@media(max-width: 1400px) {
+    article {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas: 
+            "campagna potreros"
+            "plano superficie";
+    }
+    #seccion-plano {
+        grid-area: plano;
+    }
+    #seccion-campagna, #seccion-form {
+        grid-area: campagna;
+    }
+    #seccion-superficie {
+        grid-area: superficie;
+    }
+    #seccion-potreros {
+        grid-area: potreros;
+    }
+
+    svg {
+        width: 95%;
+    }
+    #seccion-plano {
+        width: 95%;
+    }
+}
+@media(max-width: 600px) {
+    article {
+        display: flex;
+        flex-direction: column-reverse;
+
+    }
+    .input-reducido{
+        width: 80px;
+        height: 25px;
+        padding: 3px 5px;
+        font-size: 12px;
+        box-sizing: border-box;
+    }
 }

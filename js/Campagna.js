@@ -4,28 +4,19 @@ class Campagna {
     #tipoCampagna;
     #potreros;
     #superficies;
+    #listaCultivos;
 
-    constructor(agnoInicio, tipoCampagna, potreros) {
+    constructor(agnoInicio, tipoCampagna, potreros, listaCultivos) {
         this.#agnoInicio = agnoInicio;
         this.#agnoFin = agnoInicio+1;
         this.#tipoCampagna = tipoCampagna;
         this.#potreros = potreros;
+        this.#listaCultivos = listaCultivos;
         this.#superficies = this.calcularSuperficies();
     }
 
     calcularSuperficies() {
-        const superficies = [
-            Cultivo.CEBADA,
-            Cultivo.GIRASOL,
-            Cultivo.MAIZ,
-            Cultivo.RYE_GRASS,
-            Cultivo.SOJA,
-            Cultivo.SOJA_2DA,
-            Cultivo.SORGO_F,
-            Cultivo.TRIGO,
-            Cultivo.PASTURAS,
-            Cultivo.VI_CN
-        ].map(cultivo => new Superficie(cultivo));
+        const superficies = this.#listaCultivos.map(cultivo => new Superficie(cultivo));
 
         for(const potrero of this.#potreros) {
             const cultivo = potrero.getCultivo();
@@ -35,7 +26,7 @@ class Campagna {
             {
                 const superficie = superficies.find(item => item.getCultivo() === cultivo);
                 if (!superficie) {
-                    throw new Error(`No hay una superficie configurada para el cultivo "${cultivo}".`);
+                    throw new Error(`No hay una superficie configurada para el cultivo "${cultivo.getNombre()}".`);
                 }
                 superficie.setCantidad(superficie.getCantidad() + potrero.getHectareasSembradas());
             }
@@ -123,7 +114,7 @@ class Campagna {
         }
     }
 
-    static fromJSON(obj) {
+    static fromJSON(obj, listaCultivos) {
         if (
             !obj ||
             !Number.isInteger(obj.agnoInicio) ||
@@ -136,7 +127,8 @@ class Campagna {
         return new Campagna(
             obj.agnoInicio,
             TipoCampagna[obj.tipoCampagna],
-            obj.potreros.map(Potrero.fromJSON)
+            obj.potreros.map(potrero => Potrero.fromJSON(potrero, listaCultivos)),
+            listaCultivos
         );
     }
 }

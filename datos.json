@@ -239,8 +239,8 @@
     {
       "numero": "1",
       "hectareas": 74.18,
-      "cultivo": "GIRASOL",
-      "hectareasSembradas": 50
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
     },
     {
       "numero": "2",
@@ -263,8 +263,8 @@
     {
       "numero": "5",
       "hectareas": 59.43,
-      "cultivo": "MAIZ",
-      "hectareasSembradas": 25
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
     },
     {
       "numero": "6",
@@ -275,14 +275,14 @@
     {
       "numero": "7",
       "hectareas": 58.34,
-      "cultivo": "SOJA",
-      "hectareasSembradas": 52
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
     },
     {
       "numero": "8",
       "hectareas": 65.93,
-      "cultivo": "SORGO_F",
-      "hectareasSembradas": 33
+      "cultivo": "SIN_SEMBRAR",
+      "hectareasSembradas": 0
     },
     {
       "numero": "9A",

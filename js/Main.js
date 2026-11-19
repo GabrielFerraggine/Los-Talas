@@ -1,6 +1,8 @@
 let listaCampagnas = [];
 let listaPotreros = [];
+//Arreglo con los objetos Cultivo
 let listaCultivos = [];
+//Mapa con los colores
 let coloresCultivos = {};
 let hayCambiosSinGuardar = false;
 let hayCambiosEnEdicion = false;
@@ -27,9 +29,9 @@ selectorTema.addEventListener("change", () => {
 });
 
 //--------------------------Superficies------------------------------
-function obtenerColorCultivo(nombreCultivo) {
+function obtenerColorCultivo(cultivo) {
 	//Gris como color de backup
-    return coloresCultivos[nombreCultivo] || "#CCCCCC";
+    return cultivo instanceof Cultivo ? cultivo.getColor() : "#CCCCCC";
 }
 
 function actualizarColoresLotes(campagna) {
@@ -65,6 +67,7 @@ const selectorCampagna = document.querySelector("#campagna");
 let enEdicion = false;
 const botonEditarPotreros = document.querySelector("#btnEditarPotreros");
 const botonCancelarPotreros = document.querySelector("#btnCancelarPotreros");
+const formCultivo = document.querySelector("#nuevoCultivoForm");
 
 function mostrarEstado(mensaje, tipo) {
 	estadoApp.textContent = mensaje;
@@ -94,11 +97,11 @@ function crearInput(tipo, valor, clave) {
 	return input;
 }
 
-//La funcion crea un select generico pudiendo recibir cualquiera de los tipos de la aplicacion
+// Crea un select con una lista de opciones de texto.
 function crearSelect(valorActual, opciones, nombreOpciones) {
 	const select = document.createElement("select");
 	select.dataset.campo = nombreOpciones;
-	for(const opcion of Object.values(opciones)) {
+	for(const opcion of opciones) {
 		const op = document.createElement("option");
 		op.value = opcion;
 		op.textContent = opcion;
@@ -119,7 +122,13 @@ function guardarPotrero() {
 	const cambios = [];
 
 	for(const fila of cuerpoPotreros.querySelectorAll("tr")) {
-		const cultivo = fila.querySelector('[data-campo="cultivo"]').value;
+		const nombreCultivo = fila.querySelector('[data-campo="cultivo"]').value;
+		const cultivo = nombreCultivo === Cultivo.SIN_SEMBRAR
+			? Cultivo.SIN_SEMBRAR
+			: listaCultivos.find(item => item.getNombre() === nombreCultivo);
+		if (!cultivo) {
+			throw new Error(`El cultivo "${nombreCultivo}" no está definido.`);
+		}
 		cambios.push({
 			numero: fila.dataset.numero,
 			hectareas: parseFloat(fila.querySelector('[data-campo="hectareas"]').value),
@@ -154,7 +163,7 @@ function nuevaCampagna() {
 			0
 		)
 	);
-	const nuevaCampagna = new Campagna(agnoInic, tipoCampagna, potrerosSinSembrar);
+	const nuevaCampagna = new Campagna(agnoInic, tipoCampagna, potrerosSinSembrar, listaCultivos);
 	listaCampagnas.push(nuevaCampagna);
 	hayCambiosSinGuardar = true;
 	actualizarSelectores(agnoInic, tipoCampagna);
@@ -243,13 +252,19 @@ function renderizarDatos() {
 		const fila = document.createElement("tr");
 		fila.dataset.numero = potrero.getNumero();
 
-		const cultivoActual = potrero.getCultivo() || Cultivo.SIN_SEMBRAR;
+		const cultivoActual = potrero.getCultivo() instanceof Cultivo
+			? potrero.getCultivo().getNombre()
+			: Cultivo.SIN_SEMBRAR;
 
 		const datos = enEdicion
 			? [
 				potrero.getNumero(),
 				crearInput("number", potrero.getHectareas(), "hectareas"),
-				crearSelect(cultivoActual, Cultivo, "cultivo"),
+				crearSelect(
+					cultivoActual,
+					[Cultivo.SIN_SEMBRAR, ...listaCultivos.map(cultivo => cultivo.getNombre())],
+					"cultivo"
+				),
 				crearInput("number", potrero.getHectareasSembradas(), "hectareasSembradas")
 			]
 			: [
@@ -281,7 +296,7 @@ function renderizarDatos() {
 		cuadrado.style.backgroundColor = obtenerColorCultivo(superficie.getCultivo());
 
 		const datos = [
-			superficie.getCultivo(),
+			superficie.getCultivo().getNombre(),
 			cuadrado,
 			superficie.getCantidad()
 		];
@@ -423,6 +438,121 @@ document.getElementById("btnGuardarServidor").addEventListener("click", async ()
 		mostrarError(error);
 	}
 });
+document.getElementById("btnNuevoCultivo").addEventListener("click", () => {
+	formCultivo.hidden = false;
+});
+document.getElementById("btnCancelarCultivo").addEventListener("click", (e) => {
+	formCultivo.hidden = true;
+	e.preventDefault();
+});
+const nombreCultivoForm = document.getElementById("nombreCultivoForm");
+const inputColor = document.getElementById("color");
+const selectorCultivoBorrar = document.getElementById("cultivoABorrar");
+const botonConfirmarBorrarCultivo = document.getElementById("btnConfirmarBorrarCultivo");
+inputColor.addEventListener("input", () => {
+    inputColor.value;
+});
+function cultivoEstaEnUso(cultivo) {
+	return listaCampagnas.some(campagna =>
+		campagna.getPotreros().some(potrero => {
+			const cultivoAsignado = potrero.getCultivo();
+			return cultivoAsignado instanceof Cultivo &&
+				cultivoAsignado.getNombre() === cultivo.getNombre();
+		})
+	);
+}
+document.getElementById("btnGuardarCultivo").addEventListener("click", (e) => {
+	e.preventDefault();
+	if(nombreCultivoForm.value.trim() === "") {
+		mostrarEstado("Debe introducir un nombre para el cultivo", "error");
+	} else {
+		listaCultivos.push(new Cultivo(nombreCultivoForm.value, inputColor.value));
+    	coloresCultivos[nombreCultivoForm.value] = inputColor.value;
+		renderizarDatos();
+	}
+});
+document.getElementById("btnBorrarCultivo").addEventListener("click", (e) => {
+	e.preventDefault();
+	if (!selectorCultivoBorrar.isConnected) {
+		e.currentTarget.after(selectorCultivoBorrar, botonConfirmarBorrarCultivo);
+	}
+	selectorCultivoBorrar.replaceChildren();
+	botonConfirmarBorrarCultivo.hidden = true;
+
+	if (enEdicion) {
+		selectorCultivoBorrar.hidden = true;
+		mostrarEstado("Guarde o cancele la edición de potreros antes de borrar cultivos.", "error");
+		return;
+	}
+
+	if (listaCultivos.length === 0) {
+		const opcion = document.createElement("option");
+		opcion.value = "";
+		opcion.textContent = "No hay cultivos disponibles";
+		opcion.disabled = true;
+		opcion.selected = true;
+		selectorCultivoBorrar.appendChild(opcion);
+	} else {
+		const opcionInicial = document.createElement("option");
+		opcionInicial.value = "";
+		opcionInicial.textContent = "Seleccionar cultivo";
+		opcionInicial.disabled = true;
+		opcionInicial.selected = true;
+		selectorCultivoBorrar.appendChild(opcionInicial);
+
+		for (const [indice, cultivo] of listaCultivos.entries()) {
+			const opcion = document.createElement("option");
+			opcion.value = String(indice);
+			opcion.textContent = cultivo.getNombre();
+			opcion.disabled = cultivoEstaEnUso(cultivo);
+			if (opcion.disabled) {
+				opcion.textContent += " (en uso; no se puede borrar)";
+			}
+			selectorCultivoBorrar.appendChild(opcion);
+		}
+	}
+
+	selectorCultivoBorrar.hidden = false;
+});
+selectorCultivoBorrar.addEventListener("change", () => {
+	const opcionSeleccionada = selectorCultivoBorrar.selectedOptions[0];
+	botonConfirmarBorrarCultivo.hidden = !opcionSeleccionada || opcionSeleccionada.disabled;
+});
+botonConfirmarBorrarCultivo.addEventListener("click", () => {
+	if (enEdicion) {
+		mostrarEstado("Guarde o cancele la edición de potreros antes de borrar cultivos.", "error");
+		return;
+	}
+	if (selectorCultivoBorrar.value === "") {
+		mostrarEstado("Seleccione un cultivo para borrar.", "error");
+		return;
+	}
+
+	const indiceCultivo = Number(selectorCultivoBorrar.value);
+	const cultivo = listaCultivos[indiceCultivo];
+	if (!Number.isInteger(indiceCultivo) || !cultivo) {
+		mostrarEstado("El cultivo seleccionado ya no está disponible.", "error");
+		return;
+	}
+	if (cultivoEstaEnUso(cultivo)) {
+		mostrarEstado(`No se puede borrar "${cultivo.getNombre()}" porque está utilizado en una campaña.`, "error");
+		return;
+	}
+
+	listaCultivos.splice(indiceCultivo, 1);
+	if (!listaCultivos.some(item => item.getNombre() === cultivo.getNombre())) {
+		delete coloresCultivos[cultivo.getNombre()];
+	}
+	for (const campagna of listaCampagnas) {
+		campagna.reCalcularSuperficies();
+	}
+	selectorCultivoBorrar.remove();
+	botonConfirmarBorrarCultivo.remove();
+	hayCambiosSinGuardar = true;
+	renderizarDatos();
+	mostrarEstado(`Cultivo "${cultivo.getNombre()}" eliminado correctamente.`, "success");
+});
+
 
 
 

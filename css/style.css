@@ -30,8 +30,12 @@ body {
 article {
     display: flex;
     flex-direction: row;
-    align-items: center;
+    align-items:flex-start;
     justify-content:space-around;
+
+section {
+    padding-bottom: 5%;
+}
 }
 header {
     display: flex;
@@ -43,9 +47,9 @@ h1{
     justify-content: center;
 }
 p {
-    color:var(--muted);
-    font-size:3rem;
-    text-align:center
+    color: var(--muted);
+    font-size: var(--fuente);
+    text-align: center
 }
 nav {
     display: flex;
@@ -123,12 +127,13 @@ svg{
 #seccion-plano {
     width: 30%;
 }
-#seccion-campagna {
+#seccion-campagna, #nuevoCultivoForm {
     border: 1px solid black;
     text-align: center;
 }
 
 #seccion-campagna h1, h2 {
+    margin-top: 0;
     background-color: #03060f;
     color: white;
     padding: 1%;
@@ -144,6 +149,14 @@ svg{
     font-family: var(--fuente);
     font-size: var(--tamagno-fuente);
 }
+#nuevoCultivoForm {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+#nuevoCultivoForm[hidden] {
+    display: none;
+}
 .potreros-contenido {
     width: fit-content;
     max-width: 100%;
@@ -154,7 +167,7 @@ svg{
     width: 100%;
 }
 .potreros-contenido h2 {
-    margin: 0;
+    margin-top: 0;
 }
 
 .cuadro-color {

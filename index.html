@@ -11,8 +11,8 @@
         <h1>Los Talas</h1>
     </header>
     <nav>
-        <button id="btnAbrir" hidden>Abrir JSON</button>
-        <button id="btnGuardar" hidden>Guardar JSON</button>
+        <button id="btnAbrir">Abrir JSON</button>
+        <button id="btnGuardar">Guardar JSON</button>
         <button id="btnAbrirServidor" hidden>Cargar desde servidor</button>
         <button id="btnGuardarServidor" hidden>Guardar en servidor</button>
         <label class="theme-switch" for="modoOscuro">
@@ -33,45 +33,61 @@
             </svg>
         </section>
         <section id="seccion-superficie">
-                <div class="potreros-contenido">
-                    <table>
-                        <thead>
-                            <h2>SUPERFICIE (Has)</h2>
-                            <tr>
-                                <th>Cultivo</th>
-                                <th>Color</th>
-                                <th>Superficie</th>
-                            </tr>
-                        </thead>
-                        <tbody id="superficies"></tbody>
-                    </table>
-                </div>
-        </section>
-        <div id="seccion-central">
-            <div class="potreros-contenido">  
-                <section id="seccion-campagna">
-                    <h1>Campaña</h1>
-                    <label for="agno">Año</label>
-                    <select id="agno"></select>
-                    <label for="campagna">Tipo</label>
-                    <select id="campagna"></select>
-                    <button id="btnNuevaCampagna">Nueva Campaña</button>
-                    <section id="seccion-form">
-                        <form id="nuevaCampagnaForm" hidden>
-                            <h2>Nueva campaña</h2>
-                            <h3>Año de inicio de la campaña</h3>
-                            <input type="number" id="agnoCampagnaForm" name="agnoCampagnaForm" value=2000> 
-                            <h3>Tipo de campaña</h3>
-                            <select id="tipoCampagnaForm" name="tipoCampagnaForm">
-                                <option value="Gruesa">Gruesa</option>
-                                <option value="Fina">Fina</option>
-                            </select>
-                            <button type="button" id="bntCrearNuevaCampagna">Crear nueva campaña</button>
-                        </form>
-                    </section>
-                </section>
+            <div class="potreros-contenido">
+                <table>
+                    <thead>
+                        <h2>SUPERFICIE (Has)</h2>
+                        <tr>
+                            <th>Cultivo</th>
+                            <th>Color</th>
+                            <th>Superficie</th>
+                        </tr>
+                    </thead>
+                    <tbody id="superficies"></tbody>
+                </table>
+                <button id="btnNuevoCultivo">Agregar cultivo</button>
+                <button id="btnBorrarCultivo">Borrar cultivo</button>
+                <select id="cultivoABorrar" aria-label="Cultivo a borrar" hidden></select>
+                <button id="btnConfirmarBorrarCultivo" type="button" hidden>Eliminar cultivo seleccionado</button>
+                <form id="nuevoCultivoForm" hidden>
+                    <h2>Nuevo cultivo</h2>
+                    <p>Nombre cultivo</p>
+                    <input type="text" id="nombreCultivoForm" name="nombreCultivoForm" >
+                    <p>Color del cultivo</p>
+                    <label>Seleccionar color:</label>
+                    <input type="color" id="color" value="#ffffff">
+                    <div>
+                        <button id="btnGuardarCultivo" type="submit">Guardar</button>
+                        <button id="btnCancelarCultivo">Cancelar</button>
+                    </div>
+                </form>
             </div>
-        </div>
+        </section>
+            <div id="seccion-central">
+                <div class="potreros-contenido">  
+                    <section id="seccion-campagna">
+                        <h1>Campaña</h1>
+                        <label for="agno">Año</label>
+                        <select id="agno"></select>
+                        <label for="campagna">Tipo</label>
+                        <select id="campagna"></select>
+                        <button id="btnNuevaCampagna">Nueva Campaña</button>
+                        <section id="seccion-form">
+                            <form id="nuevaCampagnaForm" hidden>
+                                <h2>Nueva campaña</h2>
+                                <h3>Año de inicio de la campaña</h3>
+                                <input type="number" id="agnoCampagnaForm" name="agnoCampagnaForm" value=2000> 
+                                <h3>Tipo de campaña</h3>
+                                <select id="tipoCampagnaForm" name="tipoCampagnaForm">
+                                    <option value="Gruesa">Gruesa</option>
+                                    <option value="Fina">Fina</option>
+                                </select>
+                                <button type="button" id="bntCrearNuevaCampagna">Crear nueva campaña</button>
+                            </form>
+                        </section>
+                    </section>
+                </div>
+            </div>
         <section id="seccion-potreros">
             <div class="potreros-contenido">
                 <h2>POTREROS

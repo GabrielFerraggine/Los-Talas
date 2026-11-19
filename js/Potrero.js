@@ -43,10 +43,6 @@ class Potrero {
         this.#hectareasSembradas = hectareasSembradas;
     }
 
-    claveCultivo(valor) {
-        return Object.keys(Cultivo).find(k => Cultivo[k] === valor);
-    }
-
     actualizar({hectareas, cultivo, hectareasSembradas}) {
         if(typeof hectareas !== "number" || isNaN(hectareas) || hectareas<0) {
             throw new Error(`Potrero ${this.#numero}: las hectáreas deben ser un número mayor o igual a 0.`);
@@ -69,17 +65,19 @@ class Potrero {
         return {
             numero: this.#numero,
             hectareas: this.#hectareas,
-            cultivo: this.claveCultivo(this.#cultivo),
+            cultivo: this.#cultivo === Cultivo.SIN_SEMBRAR
+                ? "SIN_SEMBRAR"
+                : this.#cultivo.getNombre(),
             hectareasSembradas: this.#hectareasSembradas
         };
     }
 
-    static fromJSON(obj) {
+    static fromJSON(obj, listaCultivos) {
         if (
             !obj ||
             typeof obj.numero !== "string" ||
             typeof obj.hectareas !== "number" ||
-            !Object.prototype.hasOwnProperty.call(Cultivo, obj.cultivo) ||
+            typeof obj.cultivo !== "string" ||
             typeof obj.hectareasSembradas !== "number"
         ) {
             throw new Error("Un potrero del archivo JSON no tiene un formato válido.");
@@ -88,7 +86,7 @@ class Potrero {
         return new Potrero(
             obj.numero,
             obj.hectareas,
-            Cultivo[obj.cultivo],
+            Cultivo.desdeJSON(obj.cultivo, listaCultivos),
             obj.hectareasSembradas
         );
     }

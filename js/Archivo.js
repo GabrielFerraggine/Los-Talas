@@ -5,7 +5,12 @@ let manejadorDelArchivo = null;
 
 function serializarDatos(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos) {
     return JSON.stringify(
-        { campagnas: listaCampagnas, potreros: listaPotreros, listaCultivos, coloresCultivos },
+        {
+            campagnas: listaCampagnas,
+            potreros: listaPotreros,
+            listaCultivos: listaCultivos.map(cultivo => cultivo.getNombre()),
+            coloresCultivos
+        },
         null,
         2
     );
@@ -24,10 +29,20 @@ function procesarDatos(data) {
         throw new Error("El JSON debe incluir las listas campagnas, potreros y listaCultivos.");
     }
 
-    const listaCampagnas = data.campagnas.map(Campagna.fromJSON);
+    if (data.listaCultivos.some(cultivo => typeof cultivo !== "string")) {
+        throw new Error("Cada elemento de listaCultivos debe ser un nombre de cultivo.");
+    }
+
+    const coloresCultivos = data.coloresCultivos || {};
+    const listaCultivos = data.listaCultivos.map(
+        nombre => new Cultivo(nombre, coloresCultivos[nombre])
+    );
+    const listaCampagnas = data.campagnas.map(
+        campagna => Campagna.fromJSON(campagna, listaCultivos)
+    );
     const ultimaCampagna = listaCampagnas[listaCampagnas.length - 1];
     const listaPotreros = Array.isArray(data.potreros)
-        ? data.potreros.map(Potrero.fromJSON)
+        ? data.potreros.map(potrero => Potrero.fromJSON(potrero, listaCultivos))
         : ultimaCampagna
             ? ultimaCampagna.crearPotrerosSinSembrar()
             : [];
@@ -35,8 +50,8 @@ function procesarDatos(data) {
     return {
         listaCampagnas,
         listaPotreros,
-        listaCultivos: data.listaCultivos,
-        coloresCultivos: data.coloresCultivos || {}
+        listaCultivos,
+        coloresCultivos
     };
 }
 

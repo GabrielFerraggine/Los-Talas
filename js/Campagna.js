@@ -5,13 +5,15 @@ class Campagna {
     #potreros;
     #superficies;
     #listaCultivos;
+    #mapa;
 
-    constructor(agnoInicio, tipoCampagna, potreros, listaCultivos) {
+    constructor(agnoInicio, tipoCampagna, potreros, listaCultivos, mapa = crearMapaPorDefecto()) {
         this.#agnoInicio = agnoInicio;
         this.#agnoFin = agnoInicio+1;
         this.#tipoCampagna = tipoCampagna;
         this.#potreros = potreros;
         this.#listaCultivos = listaCultivos;
+        this.#mapa = normalizarMapa(mapa);
         this.#superficies = this.calcularSuperficies();
     }
 
@@ -47,6 +49,9 @@ class Campagna {
     getTipoCampagna() {
         return this.#tipoCampagna;
     }
+    getMapa() {
+        return this.#mapa;
+    }
     getPotreros() {
         return this.#potreros;
     }
@@ -70,6 +75,9 @@ class Campagna {
     }
     setTipoCampagna(tipoCampagna) {
         this.#tipoCampagna = tipoCampagna;
+    }
+    setMapa(mapa) {
+        this.#mapa = normalizarMapa(mapa);
     }
     setSuperficies() {
         this.reCalcularSuperficies();
@@ -110,11 +118,12 @@ class Campagna {
         return {
             agnoInicio: this.#agnoInicio,
             tipoCampagna: this.claveTipoCampagna(this.#tipoCampagna),
-            potreros: this.#potreros
+            potreros: this.#potreros,
+            mapa: this.#mapa
         }
     }
 
-    static fromJSON(obj, listaCultivos) {
+    static fromJSON(obj, listaCultivos, mapaPorDefecto = crearMapaPorDefecto()) {
         if (
             !obj ||
             !Number.isInteger(obj.agnoInicio) ||
@@ -128,7 +137,22 @@ class Campagna {
             obj.agnoInicio,
             TipoCampagna[obj.tipoCampagna],
             obj.potreros.map(potrero => Potrero.fromJSON(potrero, listaCultivos)),
-            listaCultivos
+            listaCultivos,
+            Object.prototype.hasOwnProperty.call(obj, "mapa") ? obj.mapa : mapaPorDefecto
         );
     }
+}
+
+function campagnaMasReciente(campagnas) {
+    return campagnas.reduce((masReciente, campagna) => {
+        if (!masReciente) {
+            return campagna;
+        }
+        //En el mismo año, Fina antes que Gruesa.
+        const ordenActual = campagna.getAgnoInicio() * 2 +
+            (campagna.getTipoCampagna() === TipoCampagna.GRUESA ? 1 : 0);
+        const ordenMasReciente = masReciente.getAgnoInicio() * 2 +
+            (masReciente.getTipoCampagna() === TipoCampagna.GRUESA ? 1 : 0);
+        return ordenActual > ordenMasReciente ? campagna : masReciente;
+    }, null);
 }

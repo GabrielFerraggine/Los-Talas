@@ -4,10 +4,12 @@ const API_KEY = "";
 let manejadorDelArchivo = null;
 
 function serializarDatos(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos) {
+    const campagnaReciente = campagnaMasReciente(listaCampagnas);
     return JSON.stringify(
         {
             campagnas: listaCampagnas,
-            potreros: listaPotreros,
+            potreros: campagnaReciente ? campagnaReciente.getPotreros() : listaPotreros,
+            mapa: campagnaReciente ? campagnaReciente.getMapa() : crearMapaPorDefecto(),
             listaCultivos: listaCultivos.map(cultivo => cultivo.getNombre()),
             coloresCultivos
         },
@@ -37,14 +39,17 @@ function procesarDatos(data) {
     const listaCultivos = data.listaCultivos.map(
         nombre => new Cultivo(nombre, coloresCultivos[nombre])
     );
+    const mapaPorDefecto = Object.prototype.hasOwnProperty.call(data, "mapa")
+        ? normalizarMapa(data.mapa)
+        : crearMapaPorDefecto();
     const listaCampagnas = data.campagnas.map(
-        campagna => Campagna.fromJSON(campagna, listaCultivos)
+        campagna => Campagna.fromJSON(campagna, listaCultivos, mapaPorDefecto)
     );
-    const ultimaCampagna = listaCampagnas[listaCampagnas.length - 1];
-    const listaPotreros = Array.isArray(data.potreros)
-        ? data.potreros.map(potrero => Potrero.fromJSON(potrero, listaCultivos))
-        : ultimaCampagna
-            ? ultimaCampagna.crearPotrerosSinSembrar()
+    const campagnaReciente = campagnaMasReciente(listaCampagnas);
+    const listaPotreros = campagnaReciente
+        ? campagnaReciente.getPotreros()
+        : Array.isArray(data.potreros)
+            ? data.potreros.map(potrero => Potrero.fromJSON(potrero, listaCultivos))
             : [];
 
     return {

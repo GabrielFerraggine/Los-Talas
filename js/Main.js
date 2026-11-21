@@ -155,7 +155,11 @@ function nuevaCampagna() {
 	if(listaCampagnas.some(campagna => campagna.getAgnoInicio()===agnoInic && campagna.getTipoCampagna()===tipoCampagna)) {
 		throw new Error("La campaña ya existe.");
 	}
-	const potrerosSinSembrar = listaPotreros.map(potrero =>
+	const campagnaReciente = campagnaMasReciente(listaCampagnas);
+	const potrerosBase = campagnaReciente
+		? campagnaReciente.getPotreros()
+		: listaPotreros;
+	const potrerosSinSembrar = potrerosBase.map(potrero =>
 		new Potrero(
 			potrero.getNumero(),
 			potrero.getHectareas(),
@@ -163,7 +167,16 @@ function nuevaCampagna() {
 			0
 		)
 	);
-	const nuevaCampagna = new Campagna(agnoInic, tipoCampagna, potrerosSinSembrar, listaCultivos);
+	const mapaBaseCampagna = campagnaReciente
+		? campagnaReciente.getMapa()
+		: crearMapaPorDefecto();
+	const nuevaCampagna = new Campagna(
+		agnoInic,
+		tipoCampagna,
+		potrerosSinSembrar,
+		listaCultivos,
+		mapaBaseCampagna
+	);
 	listaCampagnas.push(nuevaCampagna);
 	hayCambiosSinGuardar = true;
 	actualizarSelectores(agnoInic, tipoCampagna);
@@ -202,10 +215,11 @@ function actualizarSelectores(agnoSeleccionado, tipoSeleccionado) {
 		selectorAgno.appendChild(opcion);
 	}
 	selectorAgno.disabled = enEdicion;
-	//Si no hay un año seleccionado toma el primero de la lista
+	//Si no hay un año seleccionado, toma el de la campaña más reciente.
+	const campagnaReciente = campagnaMasReciente(listaCampagnas);
 	selectorAgno.value = agnos.some(agno => String(agno) === String(agnoSeleccionado))
 		? String(agnoSeleccionado)
-		: String(listaCampagnas[0].getAgnoInicio());
+		: String(campagnaReciente.getAgnoInicio());
 
 	//Filtra por las campaña del año seleccionado
 	const campagnasDelAgno = listaCampagnas.filter(
@@ -225,7 +239,9 @@ function actualizarSelectores(agnoSeleccionado, tipoSeleccionado) {
 	selectorCampagna.disabled = enEdicion;
 	selectorCampagna.value = tipos.includes(tipoSeleccionado)
 		? tipoSeleccionado
-		: campagnasDelAgno[0].getTipoCampagna();
+		: campagnaReciente.getAgnoInicio() === Number(selectorAgno.value)
+		    ? campagnaReciente.getTipoCampagna()
+		    : campagnasDelAgno[0].getTipoCampagna();
 
 	return campagnasDelAgno.find(campagna =>
 		campagna.getTipoCampagna() === selectorCampagna.value
@@ -239,6 +255,7 @@ function renderizarDatos() {
 	botonEditarPotreros.disabled = !campagna;
 	botonCancelarPotreros.hidden = !enEdicion;
 	botonEditarPotreros.textContent = enEdicion ? "Guardar" : "Editar";
+	renderizarMapa(campagna ? campagna.getMapa() : crearMapaPorDefecto());
 	actualizarColoresLotes(campagna);
 
 	if (!campagna) {

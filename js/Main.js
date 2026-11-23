@@ -58,6 +58,7 @@ function actualizarColoresLotes(campagna) {
 }
 
 const formCampagna = document.querySelector("#nuevaCampagnaForm");
+const selectorMapaCampagna = document.querySelector("#mapaCampagnaForm");
 let enNuevaCampagna = true;
 
 const cuerpoPotreros = document.querySelector("#potreros-cuerpo");
@@ -68,6 +69,10 @@ let enEdicion = false;
 const botonEditarPotreros = document.querySelector("#btnEditarPotreros");
 const botonCancelarPotreros = document.querySelector("#btnCancelarPotreros");
 const formCultivo = document.querySelector("#nuevoCultivoForm");
+let editorMapa = null;
+let estadoInicialMapa = null;
+let historialMapa = [];
+let modoEditorMapa = "seleccionar";
 
 function mostrarEstado(mensaje, tipo) {
 	estadoApp.textContent = mensaje;
@@ -147,10 +152,40 @@ function guardarPotrero() {
 	campagna.actualizarPotreros(cambios);
 	return huboCambios;
 }
+
+function actualizarSelectorMapaCampagna() {
+	selectorMapaCampagna.replaceChildren();
+	const campagnasDisponibles = [...listaCampagnas].sort((a, b) =>
+		b.getAgnoInicio() - a.getAgnoInicio() ||
+		(b.getTipoCampagna() === TipoCampagna.GRUESA ? 1 : 0) -
+			(a.getTipoCampagna() === TipoCampagna.GRUESA ? 1 : 0)
+	);
+
+	if (campagnasDisponibles.length === 0) {
+		const opcion = document.createElement("option");
+		opcion.value = "default";
+		opcion.textContent = "Mapa predeterminado";
+		selectorMapaCampagna.appendChild(opcion);
+		return;
+	}
+
+	for (const campagna of campagnasDisponibles) {
+		const opcion = document.createElement("option");
+		opcion.value = `${campagna.getAgnoInicio()}|${campagna.getTipoCampagna()}`;
+		opcion.textContent = `Mapa ${campagna.getAgnoInicio()}-${campagna.getAgnoFin()} (${campagna.getTipoCampagna()})`;
+		selectorMapaCampagna.appendChild(opcion);
+	}
+
+	const campagnaReciente = campagnaMasReciente(campagnasDisponibles);
+	selectorMapaCampagna.value =
+		`${campagnaReciente.getAgnoInicio()}|${campagnaReciente.getTipoCampagna()}`;
+}
+
 function nuevaCampagna() {
 	const datosForm = new FormData(formCampagna);
 	const agnoInic = parseInt(datosForm.get("agnoCampagnaForm"));
 	const tipoCampagna = datosForm.get("tipoCampagnaForm");
+	const mapaSeleccionado = datosForm.get("mapaCampagnaForm");
 
 	if(listaCampagnas.some(campagna => campagna.getAgnoInicio()===agnoInic && campagna.getTipoCampagna()===tipoCampagna)) {
 		throw new Error("La campaña ya existe.");
@@ -167,9 +202,18 @@ function nuevaCampagna() {
 			0
 		)
 	);
-	const mapaBaseCampagna = campagnaReciente
-		? campagnaReciente.getMapa()
-		: crearMapaPorDefecto();
+	let mapaBaseCampagna;
+	if (mapaSeleccionado === "default") {
+		mapaBaseCampagna = crearMapaPorDefecto();
+	} else {
+		const campagnaMapa = listaCampagnas.find(campagna =>
+			`${campagna.getAgnoInicio()}|${campagna.getTipoCampagna()}` === mapaSeleccionado
+		);
+		if (!campagnaMapa) {
+			throw new Error("Seleccione un mapa disponible para la nueva campaña.");
+		}
+		mapaBaseCampagna = campagnaMapa.getMapa();
+	}
 	const nuevaCampagna = new Campagna(
 		agnoInic,
 		tipoCampagna,
@@ -330,6 +374,298 @@ function renderizarDatos() {
 	}
 }
 
+function capturarEstadoCampagna(campagna) {
+	return {
+		mapa:JSON.parse(JSON.stringify(campagna.getMapa())),
+		potreros:campagna.getPotreros().map(potrero => potrero.toJSON())
+	};
+}
+
+function restaurarEstadoCampagna(campagna, estado) {
+	campagna.setMapa(estado.mapa);
+	campagna.setPotreros(estado.potreros.map(potrero =>
+		Potrero.fromJSON(potrero, listaCultivos)
+	));
+}
+
+function actualizarSelectorPotrerosMapa(campagna, seleccionado) {
+	const selector = document.querySelector("#potreroEdicionMapa");
+	selector.replaceChildren();
+	const opcionGeneral = document.createElement("option");
+	opcionGeneral.value = "";
+	opcionGeneral.textContent = "Vista general";
+	selector.appendChild(opcionGeneral);
+	for (const potrero of campagna.getPotreros()) {
+		const opcion = document.createElement("option");
+		opcion.value = potrero.getNumero();
+		opcion.textContent = `Potrero ${potrero.getNumero()}`;
+		selector.appendChild(opcion);
+	}
+	if (seleccionado && campagna.getPotreros().some(potrero =>
+		potrero.getNumero() === seleccionado
+	)) {
+		selector.value = seleccionado;
+	} else {
+		selector.value = "";
+	}
+}
+
+function seleccionarHerramientaMapa(modo) {
+	if (!editorMapa) {
+		return;
+	}
+	modoEditorMapa = modo;
+	editorMapa.establecerModo(modo);
+	const herramientas = {
+		btnHerramientaSeleccionar:"seleccionar",
+		btnHerramientaSubseccion:"subseccion",
+		btnHerramientaPunto:"punto",
+		btnHerramientaZona:"zona",
+		btnHerramientaCirculo:"circulo",
+		btnHerramientaEliminarElemento:"eliminarElemento",
+		btnHerramientaEliminar:"unir"
+	};
+	for (const [id, herramienta] of Object.entries(herramientas)) {
+		document.getElementById(id).setAttribute("aria-pressed", String(herramienta === modo));
+	}
+	document.querySelector("#btnCerrarFormaMapa").hidden = modo !== "zona";
+	document.querySelector("#opcionesRayado").hidden = !["zona", "circulo"].includes(modo);
+	document.querySelector("#opcionFormaOvalo").hidden = modo !== "circulo";
+	if (modo !== "circulo") {
+		document.querySelector("#formaOvalada").checked = false;
+	}
+	document.querySelector("#opcionesUnion").hidden = modo !== "unir";
+}
+
+function actualizarMapaEnEdicion(mapa) {
+	const campagna = actualizarSelectores(selectorAgno.value, selectorCampagna.value);
+	if (!campagna || !editorMapa) {
+		return;
+	}
+	campagna.setMapa(mapa);
+	hayCambiosEnEdicion = true;
+	renderizarMapa(mapa);
+	actualizarColoresLotes(campagna);
+}
+
+function iniciarEdicionMapa() {
+	if (enEdicion) {
+		mostrarEstado("Guarde o cancele la edición de potreros antes de editar el mapa.", "error");
+		return;
+	}
+	const campagna = actualizarSelectores(selectorAgno.value, selectorCampagna.value);
+	if (!campagna) {
+		mostrarEstado("Debe seleccionar una campaña antes de editar el mapa.", "error");
+		return;
+	}
+	estadoInicialMapa = capturarEstadoCampagna(campagna);
+	historialMapa = [];
+	actualizarSelectorPotrerosMapa(campagna);
+	editorMapa = new EditorMapa({
+		svg:document.querySelector("#plano"),
+		datos:campagna.getMapa(),
+		onChange:actualizarMapaEnEdicion,
+		onBeforeChange:() => {
+			historialMapa.push(capturarEstadoCampagna(campagna));
+			if (historialMapa.length > 50) {
+				historialMapa.shift();
+			}
+		},
+		onSeleccion:numero => {
+			const selector = document.querySelector("#potreroEdicionMapa");
+			if ([...selector.options].some(opcion => opcion.value === numero)) {
+				selector.value = numero;
+				if (["seleccionar", "subseccion", "punto", "unir"].includes(modoEditorMapa)) {
+					editorMapa?.establecerPotrero(numero);
+				}
+			}
+		},
+		onDivision:solicitud => abrirDialogoDivision(solicitud, campagna),
+		onActionComplete:() => seleccionarHerramientaMapa("seleccionar")
+	});
+	editorMapa.establecerPotrero(
+		document.querySelector("#potreroEdicionMapa").value,
+		false
+	);
+	document.querySelector("#panelEdicionMapa").hidden = false;
+	document.querySelector("#btnIniciarEdicionMapa").hidden = true;
+	document.querySelector(".ayuda-edicion-plano").hidden = false;
+	document.body.classList.add("mapa-en-edicion");
+	for (const id of ["btnAbrir", "btnGuardar", "btnAbrirServidor", "btnGuardarServidor"]) {
+		const boton = document.getElementById(id);
+		if (boton) {
+			boton.disabled = true;
+		}
+	}
+	seleccionarHerramientaMapa("seleccionar");
+	mostrarEstado("Edición del mapa iniciada. Los cambios se aplicarán al finalizar.", "success");
+}
+
+function cerrarEdicionMapa() {
+	editorMapa?.destruir();
+	editorMapa = null;
+	document.querySelector("#panelEdicionMapa").hidden = true;
+	document.querySelector("#btnIniciarEdicionMapa").hidden = false;
+	document.querySelector(".ayuda-edicion-plano").hidden = true;
+	document.body.classList.remove("mapa-en-edicion");
+	restaurarZoomMapa();
+	for (const id of ["btnAbrir", "btnGuardar", "btnAbrirServidor", "btnGuardarServidor"]) {
+		const boton = document.getElementById(id);
+		if (boton) {
+			boton.disabled = false;
+		}
+	}
+	document.querySelector("#dialogoDivisionMapa").close();
+	document.querySelector("#opcionesUnion").hidden = true;
+	document.querySelector("#opcionesRayado").hidden = true;
+	document.querySelector("#btnCerrarFormaMapa").hidden = true;
+	renderizarDatos();
+}
+
+function llenarSelectCultivosDivision(select) {
+	select.replaceChildren();
+	const inicial = document.createElement("option");
+	inicial.value = "";
+	inicial.textContent = "Seleccionar cultivo";
+	inicial.disabled = true;
+	inicial.selected = true;
+	select.appendChild(inicial);
+	for (const cultivo of [Cultivo.SIN_SEMBRAR, ...listaCultivos.map(item => item.getNombre())]) {
+		const opcion = document.createElement("option");
+		opcion.value = cultivo;
+		opcion.textContent = cultivo;
+		select.appendChild(opcion);
+	}
+}
+
+function abrirDialogoDivision(solicitud, campagna) {
+	const dialogo = document.querySelector("#dialogoDivisionMapa");
+	dialogo.dataset.potrero = solicitud.potrero;
+	for (const [indice, etiqueta] of solicitud.etiquetas.entries()) {
+		document.querySelector(`#etiquetaSeccion${indice + 1}`).value = etiqueta;
+		llenarSelectCultivosDivision(document.querySelector(`#cultivoSeccion${indice + 1}`));
+		document.querySelector(`#hectareasSeccion${indice + 1}`).value = "";
+		document.querySelector(`#sembradasSeccion${indice + 1}`).value = "";
+	}
+	dialogo.showModal();
+}
+
+function confirmarDivisionMapa(evento) {
+	evento.preventDefault();
+	const campagna = actualizarSelectores(selectorAgno.value, selectorCampagna.value);
+	if (!campagna || !editorMapa) {
+		throw new Error("La campaña dejó de estar disponible durante la división.");
+	}
+	const dialogo = document.querySelector("#dialogoDivisionMapa");
+	const original = campagna.getPotreros().find(potrero =>
+		potrero.getNumero() === dialogo.dataset.potrero
+	);
+	if (!original) {
+		throw new Error(`No existe el potrero "${dialogo.dataset.potrero}".`);
+	}
+	const datos = [1, 2].map(indice => {
+		const numero = document.querySelector(`#etiquetaSeccion${indice}`).value.trim();
+		const nombreCultivo = document.querySelector(`#cultivoSeccion${indice}`).value;
+		const cultivo = nombreCultivo === Cultivo.SIN_SEMBRAR
+			? Cultivo.SIN_SEMBRAR
+			: listaCultivos.find(item => item.getNombre() === nombreCultivo);
+		if (!numero || !cultivo) {
+			throw new Error("Complete la etiqueta y el cultivo de las dos secciones.");
+		}
+		const nueva = new Potrero(
+			numero,
+			Number(document.querySelector(`#hectareasSeccion${indice}`).value),
+			cultivo,
+			Number(document.querySelector(`#sembradasSeccion${indice}`).value)
+		);
+		nueva.actualizar({
+			hectareas:nueva.getHectareas(),
+			cultivo,
+			hectareasSembradas:nueva.getHectareasSembradas()
+		});
+		return nueva;
+	});
+	const otrasEtiquetas = campagna.getPotreros()
+		.filter(potrero => potrero !== original)
+		.map(potrero => potrero.getNumero());
+	if (new Set(datos.map(potrero => potrero.getNumero())).size !== 2 ||
+		datos.some(potrero => otrasEtiquetas.includes(potrero.getNumero()))) {
+		throw new Error("Las etiquetas de las secciones deben ser distintas y no estar en uso.");
+	}
+
+	historialMapa.push(capturarEstadoCampagna(campagna));
+	const potreros = campagna.getPotreros();
+	const indiceOriginal = potreros.indexOf(original);
+	potreros.splice(indiceOriginal, 1, ...datos);
+	campagna.setPotreros(potreros);
+	editorMapa.completarDivision(datos.map(potrero => potrero.getNumero()));
+	actualizarSelectorPotrerosMapa(campagna, datos[0].getNumero());
+	dialogo.close();
+	renderizarDatos();
+	mostrarEstado(`El potrero se dividió en ${datos[0].getNumero()} y ${datos[1].getNumero()}.`, "success");
+}
+
+function unirSubseccionSeleccionada() {
+	const campagna = actualizarSelectores(selectorAgno.value, selectorCampagna.value);
+	const origen = document.querySelector("#potreroEdicionMapa").value;
+	const destino = document.querySelector("#seccionDestinoUnion").value;
+	if (!campagna || !editorMapa || !origen || !destino) {
+		throw new Error("Seleccione la subsección que desea eliminar y la sección de destino.");
+	}
+	const mapa = editorMapa.obtenerDatos();
+	const lote = mapa.lotes.find(item =>
+		(item.zonas || []).some(zona => zona.numero === origen)
+	);
+	if (!lote || origen === String(lote.n) || !/^\d+[A-Za-z]+$/.test(origen)) {
+		throw new Error("No se permite eliminar potreros completos; seleccione una subsección.");
+	}
+	const seccionDestino = lote.zonas.find(zona => zona.numero === destino);
+	if (!seccionDestino) {
+		throw new Error("La sección de destino debe pertenecer al mismo potrero.");
+	}
+	const potreroOrigen = campagna.getPotreros().find(potrero => potrero.getNumero() === origen);
+	const potreroDestino = campagna.getPotreros().find(potrero => potrero.getNumero() === destino);
+	if (!potreroOrigen || !potreroDestino) {
+		throw new Error("No se encontraron los datos agrícolas de las dos secciones.");
+	}
+	if (potreroOrigen.getCultivo() !== potreroDestino.getCultivo()) {
+		throw new Error("No se pueden unir secciones con cultivos distintos.");
+	}
+	const quedaraUnSoloPotrero = lote.zonas.length === 2;
+	const numeroFinal = quedaraUnSoloPotrero ? String(lote.n) : destino;
+	const numeroOcupado = campagna.getPotreros().some(potrero =>
+		potrero !== potreroOrigen &&
+		potrero !== potreroDestino &&
+		potrero.getNumero() === numeroFinal
+	);
+	if (numeroOcupado) {
+		throw new Error(`No se puede renombrar la sección como "${numeroFinal}" porque ese número ya está en uso.`);
+	}
+	historialMapa.push(capturarEstadoCampagna(campagna));
+	const numeroCanonico = editorMapa.unirSeccion(origen, destino);
+	potreroDestino.actualizar({
+		hectareas:potreroDestino.getHectareas() + potreroOrigen.getHectareas(),
+		cultivo:potreroDestino.getCultivo(),
+		hectareasSembradas:potreroDestino.getHectareasSembradas() + potreroOrigen.getHectareasSembradas()
+	});
+	potreroDestino.setNumero(numeroCanonico);
+	campagna.setPotreros(campagna.getPotreros().filter(potrero => potrero !== potreroOrigen));
+	actualizarSelectorPotrerosMapa(campagna, numeroCanonico);
+	renderizarDatos();
+	mostrarEstado(`Se unió ${origen} con ${destino}. El potrero ahora se identifica como ${numeroCanonico}.`, "success");
+}
+
+function deshacerEdicionMapa() {
+	const campagna = actualizarSelectores(selectorAgno.value, selectorCampagna.value);
+	if (!campagna || !editorMapa || historialMapa.length === 0) {
+		return;
+	}
+	restaurarEstadoCampagna(campagna, historialMapa.pop());
+	editorMapa.reemplazarDatos(campagna.getMapa());
+	actualizarSelectorPotrerosMapa(campagna);
+	renderizarDatos();
+}
+
 selectorAgno.addEventListener("change", () => renderizarDatos());
 selectorCampagna.addEventListener("change", () => renderizarDatos());
 cuerpoPotreros.addEventListener("input", () => {
@@ -401,12 +737,153 @@ document.getElementById("btnCancelarPotreros").addEventListener("click", () => {
 	renderizarDatos();
 	mostrarEstado("Se descartaron los cambios de los potreros.", "success");
 });
+document.querySelector("#btnIniciarEdicionMapa").addEventListener("click", () => {
+	try {
+		iniciarEdicionMapa();
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.querySelector("#btnAyudaMapa").addEventListener("click", () => {
+	document.querySelector("#dialogoAyudaMapa").showModal();
+});
+document.querySelector("#btnCerrarAyudaMapa").addEventListener("click", () => {
+	document.querySelector("#dialogoAyudaMapa").close();
+});
+document.querySelector("#potreroEdicionMapa").addEventListener("change", evento => {
+	if (!editorMapa) {
+		return;
+	}
+	if (!evento.target.value) {
+		editorMapa.establecerPotrero("", false);
+		restaurarZoomMapa();
+	} else if (["seleccionar", "subseccion", "punto", "unir"].includes(modoEditorMapa)) {
+		editorMapa.establecerPotrero(evento.target.value);
+	}
+	const selectorDestino = document.querySelector("#seccionDestinoUnion");
+	selectorDestino.replaceChildren();
+	const mapa = editorMapa.obtenerDatos();
+	const lote = mapa.lotes.find(item =>
+		(item.zonas || []).some(zona => zona.numero === evento.target.value)
+	);
+	const destinos = (lote?.zonas || [])
+		.map(zona => zona.numero)
+		.filter(numero => numero !== evento.target.value);
+	for (const numero of destinos) {
+		const opcion = document.createElement("option");
+		opcion.value = numero;
+		opcion.textContent = `Potrero ${numero}`;
+		selectorDestino.appendChild(opcion);
+	}
+});
+document.querySelector("#btnHerramientaSeleccionar").addEventListener("click", () => {
+	seleccionarHerramientaMapa("seleccionar");
+	editorMapa?.establecerPotrero(document.querySelector("#potreroEdicionMapa").value);
+});
+document.querySelector("#btnHerramientaSubseccion").addEventListener("click", () => {
+	seleccionarHerramientaMapa("subseccion");
+	editorMapa?.establecerPotrero(document.querySelector("#potreroEdicionMapa").value);
+	mostrarEstado("Marque dos puntos para la línea divisoria y un tercer punto del lado que será la primera sección.", "success");
+});
+document.querySelector("#btnHerramientaPunto").addEventListener("click", () => {
+	seleccionarHerramientaMapa("punto");
+	mostrarEstado("Seleccione el elemento y haga clic cerca del borde donde desea insertar su punto intermedio.", "success");
+});
+document.querySelector("#btnHerramientaZona").addEventListener("click", () => {
+	seleccionarHerramientaMapa("zona");
+	mostrarEstado("Marque los vértices de la zona y pulse “Finalizar zona” para cerrarla.", "success");
+});
+document.querySelector("#btnHerramientaCirculo").addEventListener("click", () => {
+	seleccionarHerramientaMapa("circulo");
+	mostrarEstado(
+		document.querySelector("#formaOvalada").checked
+			? "Marque el centro; luego, los puntos que definen el ancho y la altura del óvalo."
+			: "Haga clic para marcar el centro y vuelva a hacer clic para definir el radio.",
+		"success"
+	);
+});
+document.querySelector("#formaOvalada").addEventListener("change", evento => {
+	if (modoEditorMapa === "circulo") {
+		mostrarEstado(
+			evento.target.checked
+				? "Marque el centro; luego, los puntos que definen el ancho y la altura del óvalo."
+				: "Haga clic para marcar el centro y luego el radio del círculo.",
+			"success"
+		);
+	}
+});
+document.querySelector("#btnHerramientaEliminarElemento").addEventListener("click", () => {
+	seleccionarHerramientaMapa("eliminarElemento");
+	mostrarEstado("Haga clic en una zona o circunferencia para eliminarla.", "success");
+});
+document.querySelector("#btnHerramientaEliminar").addEventListener("click", () => {
+	seleccionarHerramientaMapa("unir");
+	const selector = document.querySelector("#potreroEdicionMapa");
+	selector.dispatchEvent(new Event("change"));
+	mostrarEstado("Seleccione una subsección y el destino para unirla. No se pueden eliminar potreros completos.", "success");
+});
+document.querySelector("#btnCerrarFormaMapa").addEventListener("click", () => {
+	try {
+		editorMapa?.finalizarZona();
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.querySelector("#btnConfirmarUnion").addEventListener("click", () => {
+	try {
+		unirSubseccionSeleccionada();
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.querySelector("#formDivisionMapa").addEventListener("submit", evento => {
+	try {
+		confirmarDivisionMapa(evento);
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+document.querySelector("#btnCancelarDivisionMapa").addEventListener("click", () => {
+	editorMapa?.cancelarDivision();
+	document.querySelector("#dialogoDivisionMapa").close();
+});
+document.querySelector("#btnDeshacerMapa").addEventListener("click", () => {
+	deshacerEdicionMapa();
+});
+document.querySelector("#btnCancelarEdicionMapa").addEventListener("click", () => {
+	if (hayCambiosEnEdicion && !window.confirm("¿Desea descartar todos los cambios del mapa?")) {
+		return;
+	}
+	const campagna = actualizarSelectores(selectorAgno.value, selectorCampagna.value);
+	if (campagna && estadoInicialMapa) {
+		restaurarEstadoCampagna(campagna, estadoInicialMapa);
+	}
+	hayCambiosEnEdicion = false;
+	estadoInicialMapa = null;
+	cerrarEdicionMapa();
+	mostrarEstado("Se descartaron los cambios de edición del mapa.", "success");
+});
+document.querySelector("#btnFinalizarEdicionMapa").addEventListener("click", () => {
+	if (hayCambiosEnEdicion) {
+		hayCambiosSinGuardar = true;
+	}
+	hayCambiosEnEdicion = false;
+	estadoInicialMapa = null;
+	cerrarEdicionMapa();
+	mostrarEstado(
+		hayCambiosSinGuardar
+			? "Edición finalizada. Use “Guardar JSON” para guardar los cambios en el archivo."
+			: "Edición finalizada sin cambios.",
+		"success"
+	);
+});
 document.getElementById("btnNuevaCampagna").addEventListener("click", () => {
 	if(!enNuevaCampagna) {
 		enNuevaCampagna = true;
 		formCampagna.hidden = enNuevaCampagna;
 		document.querySelector("#btnNuevaCampagna").textContent = "Nueva campaña";
 	} else {
+		actualizarSelectorMapaCampagna();
 		enNuevaCampagna = false;
 		formCampagna.hidden = enNuevaCampagna;
 		document.querySelector("#btnNuevaCampagna").textContent = "Cancelar nueva campaña";

@@ -1,5 +1,6 @@
 const NS = 'http://www.w3.org/2000/svg';
-const svg = document.getElementById('capas');
+const svg = document.getElementById('plano');
+const capas = document.getElementById('capas');
 
 //Funcion de las rectas diagonales del mapa (calcula la pendiente del dibujado)
 //Recibe "y" ya escalada (x5/3) y devuelve un entero.
@@ -76,7 +77,7 @@ const montes = [
   {pts:[[400,710],[415, 710], [415, 785], [400, 785]]}
 ];
 
-const mapaBase = {lotes, rayados, manchas, montes, punteadas};
+const mapaBase = {lotes, rayados, manchas, montes, punteadas, circulos:[], ovalos:[]};
 
 function normalizarMapa(datos) {
   const puntoValido = punto =>
@@ -91,6 +92,21 @@ function normalizarMapa(datos) {
     !Array.isArray(datos.manchas) ||
     !Array.isArray(datos.montes) ||
     !Array.isArray(datos.punteadas) ||
+    (datos.circulos !== undefined && (!Array.isArray(datos.circulos) ||
+      datos.circulos.some(circulo =>
+        !circulo ||
+        ![circulo.cx, circulo.cy, circulo.r].every(Number.isFinite) ||
+        circulo.r <= 0 ||
+        !['diag', 'cruz'].includes(circulo.p)
+      ))) ||
+    (datos.ovalos !== undefined && (!Array.isArray(datos.ovalos) ||
+      datos.ovalos.some(ovalo =>
+        !ovalo ||
+        ![ovalo.cx, ovalo.cy, ovalo.rx, ovalo.ry].every(Number.isFinite) ||
+        ovalo.rx <= 0 ||
+        ovalo.ry <= 0 ||
+        !['diag', 'cruz'].includes(ovalo.p)
+      ))) ||
     datos.lotes.some(lote =>
       !lote ||
       !Number.isInteger(lote.n) ||
@@ -120,7 +136,17 @@ function normalizarMapa(datos) {
     throw new Error("Los datos del mapa no tienen un formato válido.");
   }
 
-  return JSON.parse(JSON.stringify(datos));
+  const mapaNormalizado = {
+    ...JSON.parse(JSON.stringify(datos)),
+    circulos: datos.circulos || [],
+    ovalos: datos.ovalos || []
+  };
+  mapaNormalizado.lotes.forEach(lote => {
+    if (lote.zonas && lote.zonas.length <= 1) {
+      lote.subs = [];
+    }
+  });
+  return mapaNormalizado;
 }
 
 function crearMapaPorDefecto() {
@@ -142,7 +168,7 @@ const el = (t, a, p=mapa) => {
 };
 
 //Grupo raiz: centra el mapa dentro del viewBox 830x1120 (margen alrededor)
-const mapa = el('g', {transform:'translate(69,87)'}, svg);
+const mapa = el('g', {transform:'translate(69,87)'}, capas);
 
 // Convierte coordenadas en texto que luego es interpretado para formar un poligono
 const P = pts => pts.map(q => q.join(',')).join(' ');
@@ -166,13 +192,34 @@ let mapaRenderizado = crearMapaPorDefecto();
 
 function redibujarZonasExcluidas() {
   capaZonasExcluidas.replaceChildren();
-  mapaRenderizado.rayados.forEach(r => el('polygon', {points:P(r.pts), fill:`url(#${r.p})`, stroke:'#e8e6dc', 'stroke-width':0.5}, capaZonasExcluidas));
-  mapaRenderizado.manchas.forEach(([x,y,rx,ry]) => el('ellipse', {cx:x, cy:y, rx, ry, fill:'url(#diag)', stroke:'#e8e6dc', 'stroke-width':0.5}, capaZonasExcluidas));
-  mapaRenderizado.montes.forEach(m => el('polygon', {points:P(m.pts), fill:'url(#equis)', stroke:'#e8e6dc', 'stroke-width':0.5}, capaZonasExcluidas));
-  mapaRenderizado.punteadas.forEach(l => {
+  mapaRenderizado.rayados.forEach((r, indice) => el('polygon', {points:P(r.pts), fill:`url(#${r.p})`, stroke:'#e8e6dc', 'stroke-width':0.5, 'data-element-type':'rayado', 'data-element-index':indice}, capaZonasExcluidas));
+  mapaRenderizado.manchas.forEach(([x,y,rx,ry], indice) => el('ellipse', {cx:x, cy:y, rx, ry, fill:'url(#diag)', stroke:'#e8e6dc', 'stroke-width':0.5, 'data-element-type':'mancha', 'data-element-index':indice}, capaZonasExcluidas));
+  mapaRenderizado.circulos.forEach((circulo, indice) => el('circle', {
+    cx:circulo.cx,
+    cy:circulo.cy,
+    r:circulo.r,
+    fill:`url(#${circulo.p})`,
+    stroke:'#e8e6dc',
+    'stroke-width':0.5,
+    'data-element-type':'circulo',
+    'data-element-index':indice
+  }, capaZonasExcluidas));
+  mapaRenderizado.ovalos.forEach((ovalo, indice) => el('ellipse', {
+    cx:ovalo.cx,
+    cy:ovalo.cy,
+    rx:ovalo.rx,
+    ry:ovalo.ry,
+    fill:`url(#${ovalo.p})`,
+    stroke:'#e8e6dc',
+    'stroke-width':0.5,
+    'data-element-type':'ovalo',
+    'data-element-index':indice
+  }, capaZonasExcluidas));
+  mapaRenderizado.montes.forEach((m, indice) => el('polygon', {points:P(m.pts), fill:'url(#equis)', stroke:'#e8e6dc', 'stroke-width':0.5, 'data-element-type':'monte', 'data-element-index':indice}, capaZonasExcluidas));
+  mapaRenderizado.punteadas.forEach((l, indice) => {
     const points = P(l);
-    el('polyline', {points, fill:'none', stroke:'var(--paper)', 'stroke-width':2.5}, capaZonasExcluidas);
-    el('polyline', {points, class:'dash'}, capaZonasExcluidas);
+    el('polyline', {points, fill:'none', stroke:'var(--paper)', 'stroke-width':2.5, 'data-element-type':'punteada', 'data-element-index':indice}, capaZonasExcluidas);
+    el('polyline', {points, class:'dash', 'data-element-type':'punteada', 'data-element-index':indice}, capaZonasExcluidas);
   });
 }
 
@@ -182,13 +229,16 @@ function renderizarMapa(datosMapa) {
   capaEtiquetasLotes.replaceChildren();
   poligonosLotes = [];
 
-  mapaRenderizado.lotes.forEach(lote => {
+  mapaRenderizado.lotes.forEach((lote, indiceLote) => {
     const zonas = lote.zonas || [{numero:String(lote.n), pts:lote.pts}];
-    zonas.forEach(zona => {
+    zonas.forEach((zona, indiceZona) => {
       const poly = el('polygon', {
         points:P(zona.pts),
         class:'lote',
         'data-potrero':zona.numero,
+        'data-element-type':'potrero',
+        'data-element-index':indiceLote,
+        'data-section-index':indiceZona,
         stroke:'var(--ink)',
         'stroke-width':1
       }, capaLotes);
@@ -196,13 +246,64 @@ function renderizarMapa(datosMapa) {
     });
   });
   redibujarZonasExcluidas();
-  mapaRenderizado.lotes.forEach(lote => {
+  mapaRenderizado.lotes.forEach((lote, indiceLote) => {
     txt(lote.n, lote.num[0], lote.num[1] + 8, 'numero', {}, capaEtiquetasLotes);
-    lote.subs.forEach(([s,x,y]) => txt(s, x, y, 'subdivision', {}, capaEtiquetasLotes));
+    const etiquetasSubseccion = lote.zonas?.length === 1 ? [] : lote.subs;
+    etiquetasSubseccion.forEach(([s,x,y], indiceSub) => txt(s, x, y, 'subdivision', {
+      'data-element-type':'subdivision',
+      'data-lot-index':indiceLote,
+      'data-sub-index':indiceSub
+    }, capaEtiquetasLotes));
   });
 }
 
 renderizarMapa(mapaRenderizado);
+
+function obtenerMapaRenderizado() {
+  return normalizarMapa(mapaRenderizado);
+}
+
+function obtenerCoordenadasMapa(evento) {
+  const punto = svg.createSVGPoint();
+  punto.x = evento.clientX;
+  punto.y = evento.clientY;
+  const transformacion = mapa.getScreenCTM();
+  if (!transformacion) {
+    throw new Error("No se pudieron calcular las coordenadas del mapa.");
+  }
+  const coordenadas = punto.matrixTransform(transformacion.inverse());
+  return [coordenadas.x, coordenadas.y];
+}
+
+function enfocarPotrero(numero) {
+  const lote = mapaRenderizado.lotes.find(item =>
+    String(item.n) === String(numero) ||
+    (item.zonas || []).some(zona => zona.numero === String(numero))
+  );
+  if (!lote) {
+    throw new Error(`No se encontró la geometría del potrero "${numero}".`);
+  }
+  const poligonos = lote.zonas
+    ? lote.zonas.filter(zona => zona.numero === String(numero)).map(zona => zona.pts)
+    : [lote.pts];
+  if (poligonos.length === 0) {
+    throw new Error(`No se encontró la sección "${numero}" en el mapa.`);
+  }
+  const puntos = poligonos.flat();
+  const xs = puntos.map(punto => punto[0]);
+  const ys = puntos.map(punto => punto[1]);
+  const margen = 24;
+  const x = Math.min(...xs) - margen + 69;
+  const y = Math.min(...ys) - margen + 87;
+  const ancho = Math.max(...xs) - Math.min(...xs) + margen * 2;
+  const alto = Math.max(...ys) - Math.min(...ys) + margen * 2;
+  svg.setAttribute('viewBox', `${x} ${y} ${ancho} ${alto}`);
+}
+
+function restaurarZoomMapa() {
+  svg.setAttribute('viewBox', '0 0 830 1130');
+}
+
 //Calle Antorena de Fallo
 el('line', {x1:167, y1:53, x2:dx(858), y2:858, stroke:'var(--ink)', 'stroke-width':1.5});
 el('line', {x1:177, y1:53, x2:dx(858)+10, y2:858, stroke:'var(--ink)', 'stroke-width':1.5});

@@ -22,16 +22,61 @@
     </nav>
     <div id="estado-app" class="estado-app" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <article>
-        <section id="seccion-plano">
-            <svg id="plano" viewBox="0 0 830 1130" role="img" aria-label="Plano de lotes">
-                <defs>
-                    <pattern id="cruz" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--paper)"/><path d="M0 0H4M0 0V4" stroke="#333" stroke-width="1"/></pattern>
-                    <pattern id="diag" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--paper)"/><path d="M0 0V4" stroke="#444" stroke-width="1"/></pattern>
-                    <pattern id="equis" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="var(--paper)"/><path d="M3,3 L9,9 M9,3 L3,9" stroke="#555" stroke-width="1" fill="none"/></pattern>
-                </defs>
-                <g id="capas"></g>
-            </svg>
-        </section>
+        <div id="mapaYEdicion">
+            <section id="seccion-plano">
+                <svg id="plano" viewBox="0 0 830 1130" role="img" aria-label="Plano de lotes">
+                    <defs>
+                        <pattern id="cruz" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--paper)"/><path d="M0 0H4M0 0V4" stroke="#333" stroke-width="1"/></pattern>
+                        <pattern id="diag" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--paper)"/><path d="M0 0V4" stroke="#444" stroke-width="1"/></pattern>
+                        <pattern id="equis" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="var(--paper)"/><path d="M3,3 L9,9 M9,3 L3,9" stroke="#555" stroke-width="1" fill="none"/></pattern>
+                    </defs>
+                    <g id="capas"></g>
+                </svg>
+            </section>
+            <section id="seccionEdicioPlano">
+                <div class="titulo-edicion-plano">
+                    <h2>Edición del plano</h2>
+                    <button id="btnIniciarEdicionMapa" type="button">Editar mapa</button>
+                    <div class="ayuda-edicion-plano" hidden>
+                        <button id="btnAyudaMapa" type="button" aria-label="Abrir ayuda del editor del mapa">?</button>
+                        <label for="btnAyudaMapa">Ayuda</label>
+                    </div>
+                </div>
+                <div id="panelEdicionMapa" hidden>
+                    <label for="potreroEdicionMapa">Potrero o subsección</label>
+                    <select id="potreroEdicionMapa"></select>
+                    <div class="herramientas-mapa" aria-label="Herramientas del mapa">
+                        <button id="btnHerramientaSeleccionar" type="button" aria-pressed="false">Editar puntos</button>
+                        <button id="btnHerramientaSubseccion" type="button" aria-pressed="false">Nueva subsección</button>
+                        <button id="btnHerramientaPunto" type="button" aria-pressed="false">Agregar punto intermedio</button>
+                        <button id="btnHerramientaZona" type="button" aria-pressed="false">Nueva zona</button>
+                        <button id="btnHerramientaCirculo" type="button" aria-pressed="false">Nueva circunferencia</button>
+                        <button id="btnHerramientaEliminarElemento" type="button" aria-pressed="false">Eliminar zona o circunferencia</button>
+                        <button id="btnHerramientaEliminar" type="button" aria-pressed="false">Unir subsección</button>
+                    </div>
+                    <div id="opcionesRayado" class="opciones-rayado" hidden>
+                        <span>Estilo de zona</span>
+                        <label><input type="radio" name="estiloZona" value="diag" checked> Rayado</label>
+                        <label><input type="radio" name="estiloZona" value="cruz"> Cruz</label>
+                        <label id="opcionFormaOvalo" hidden>
+                            <input id="formaOvalada" type="checkbox">
+                            Dibujar óvalo en lugar de círculo
+                        </label>
+                    </div>
+                    <div id="opcionesUnion" hidden>
+                        <label for="seccionDestinoUnion">Unir con</label>
+                        <select id="seccionDestinoUnion"></select>
+                        <button id="btnConfirmarUnion" type="button">Eliminar subsección y unir</button>
+                    </div>
+                    <div class="acciones-edicion-mapa">
+                        <button id="btnCerrarFormaMapa" type="button" hidden>Finalizar zona</button>
+                        <button id="btnDeshacerMapa" type="button">Deshacer</button>
+                        <button id="btnCancelarEdicionMapa" type="button">Cancelar</button>
+                        <button id="btnFinalizarEdicionMapa" type="button">Finalizar</button>
+                    </div>
+                </div>
+            </section>
+        </div>
         <section id="seccion-superficie">
             <div class="potreros-contenido">
                 <table>
@@ -82,6 +127,8 @@
                                     <option value="Gruesa">Gruesa</option>
                                     <option value="Fina">Fina</option>
                                 </select>
+                                <label for="mapaCampagnaForm">Mapa a utilizar</label>
+                                <select id="mapaCampagnaForm" name="mapaCampagnaForm"></select>
                                 <button type="button" id="bntCrearNuevaCampagna">Crear nueva campaña</button>
                             </form>
                         </section>
@@ -108,8 +155,78 @@
             </div>
         </section>
     </article>
+    <dialog id="dialogoAyudaMapa" aria-labelledby="tituloAyudaMapa">
+        <div class="contenido-ayuda-mapa">
+            <h2 id="tituloAyudaMapa">Ayuda para editar el mapa</h2>
+            <p>Seleccione una herramienta y siga las indicaciones que aparecen debajo de la barra de navegación.</p>
+            <dl>
+                <dt>Editar mapa</dt>
+                <dd>Activa el modo de edición. Al comenzar se muestra el mapa completo; las herramientas aparecen a la derecha.</dd>
+                <dt>Potrero o subsección</dt>
+                <dd>Elija un potrero para acercar la vista. “Vista general” vuelve al encuadre completo del mapa. También puede seleccionar potreros haciendo clic en el mapa.</dd>
+                <dt>Editar puntos</dt>
+                <dd>Seleccione un potrero o elemento del mapa para mostrar sus puntos. Arrastre un punto o una letra de subsección para cambiar su posición.</dd>
+                <dt>Nueva subsección</dt>
+                <dd>Elija el potrero, trace una línea divisoria con dos clics y marque con un tercer clic el lado que será la primera sección. En el diálogo, indique para cada sección su etiqueta, hectáreas, cultivo y hectáreas sembradas. “Confirmar división” aplica esos datos y “Cancelar división” descarta el trazado pendiente.</dd>
+                <dt>Agregar punto intermedio</dt>
+                <dd>Primero seleccione el elemento que quiere modificar; después haga clic cerca del borde para insertar un vértice.</dd>
+                <dt>Nueva zona</dt>
+                <dd>Marque al menos tres vértices y pulse “Finalizar zona”. Elija “Rayado” para líneas diagonales o “Cruz” para el patrón cruzado.</dd>
+                <dt>Nueva circunferencia</dt>
+                <dd>Marque el centro y un segundo punto para definir el radio. Active “Dibujar óvalo” para marcar, en cambio, un punto para el ancho y otro para la altura.</dd>
+                <dt>Eliminar zona o circunferencia</dt>
+                <dd>Active la herramienta y haga clic sobre la zona o circunferencia que desea quitar; se pedirá confirmación.</dd>
+                <dt>Unir subsección</dt>
+                <dd>Seleccione la subsección, elija otra sección del mismo potrero y confirme. No se pueden unir secciones con cultivos distintos ni eliminar potreros completos.</dd>
+                <dt>Finalizar zona</dt>
+                <dd>Cierra y guarda la zona poligonal que está dibujando.</dd>
+                <dt>Deshacer</dt>
+                <dd>Revierte el último cambio realizado en la sesión de edición.</dd>
+                <dt>Cancelar</dt>
+                <dd>Sale del editor y pregunta si desea descartar los cambios de esta sesión.</dd>
+                <dt>Finalizar</dt>
+                <dd>Aplica los cambios a la campaña. Para guardarlos en el archivo, use después “Guardar JSON”.</dd>
+            </dl>
+            <button id="btnCerrarAyudaMapa" type="button">Cerrar ayuda</button>
+        </div>
+    </dialog>
+    <dialog id="dialogoDivisionMapa">
+        <form id="formDivisionMapa">
+            <h2>Datos de las nuevas secciones</h2>
+            <p>Ingrese las etiquetas, hectáreas y cultivo para cada lado de la división.</p>
+            <div class="datos-division">
+                <fieldset>
+                    <legend>Sección 1</legend>
+                    <label for="etiquetaSeccion1">Etiqueta</label>
+                    <input id="etiquetaSeccion1" required>
+                    <label for="hectareasSeccion1">Hectáreas</label>
+                    <input id="hectareasSeccion1" type="number" min="0" step="any" required>
+                    <label for="cultivoSeccion1">Cultivo</label>
+                    <select id="cultivoSeccion1" required></select>
+                    <label for="sembradasSeccion1">Hectáreas sembradas</label>
+                    <input id="sembradasSeccion1" type="number" min="0" step="any" required>
+                </fieldset>
+                <fieldset>
+                    <legend>Sección 2</legend>
+                    <label for="etiquetaSeccion2">Etiqueta</label>
+                    <input id="etiquetaSeccion2" required>
+                    <label for="hectareasSeccion2">Hectáreas</label>
+                    <input id="hectareasSeccion2" type="number" min="0" step="any" required>
+                    <label for="cultivoSeccion2">Cultivo</label>
+                    <select id="cultivoSeccion2" required></select>
+                    <label for="sembradasSeccion2">Hectáreas sembradas</label>
+                    <input id="sembradasSeccion2" type="number" min="0" step="any" required>
+                </fieldset>
+            </div>
+            <div class="acciones-edicion-mapa">
+                <button id="btnCancelarDivisionMapa" type="button">Cancelar división</button>
+                <button type="submit">Confirmar división</button>
+            </div>
+        </form>
+    </dialog>
     <footer></footer>
     <script src="js/Mapa.js"></script>
+    <script src="js/EditorMapa.js"></script>
     <script src="js/TipoCampagna.js"></script>
     <script src="js/Superficie.js"></script>
     <script src="js/Cultivo.js"></script>

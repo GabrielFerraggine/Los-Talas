@@ -97,7 +97,7 @@ function normalizarMapa(datos) {
         !circulo ||
         ![circulo.cx, circulo.cy, circulo.r].every(Number.isFinite) ||
         circulo.r <= 0 ||
-        !['diag', 'cruz'].includes(circulo.p)
+        !['diag', 'cruz', 'equis'].includes(circulo.p)
       ))) ||
     (datos.ovalos !== undefined && (!Array.isArray(datos.ovalos) ||
       datos.ovalos.some(ovalo =>
@@ -105,7 +105,7 @@ function normalizarMapa(datos) {
         ![ovalo.cx, ovalo.cy, ovalo.rx, ovalo.ry].every(Number.isFinite) ||
         ovalo.rx <= 0 ||
         ovalo.ry <= 0 ||
-        !['diag', 'cruz'].includes(ovalo.p)
+        !['diag', 'cruz', 'equis'].includes(ovalo.p)
       ))) ||
     datos.lotes.some(lote =>
       !lote ||

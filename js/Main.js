@@ -88,6 +88,53 @@ function mostrarError(error) {
 	mostrarEstado(mensaje || "Ocurrió un error inesperado.", "error");
 }
 
+const dialogoConfirmacion = document.querySelector("#dialogoConfirmacion");
+let resolverConfirmacion = null;
+
+function cerrarDialogoConfirmacion(confirmado) {
+	if (!resolverConfirmacion) {
+		return;
+	}
+	const resolver = resolverConfirmacion;
+	resolverConfirmacion = null;
+	if (dialogoConfirmacion.open) {
+		dialogoConfirmacion.close();
+	}
+	resolver(confirmado);
+}
+
+document.querySelector("#btnAceptarConfirmacion").addEventListener("click", () => {
+	cerrarDialogoConfirmacion(true);
+});
+document.querySelector("#btnCancelarConfirmacion").addEventListener("click", () => {
+	cerrarDialogoConfirmacion(false);
+});
+dialogoConfirmacion.addEventListener("cancel", evento => {
+	evento.preventDefault();
+	cerrarDialogoConfirmacion(false);
+});
+dialogoConfirmacion.addEventListener("close", () => {
+	if (!dialogoConfirmacion.open) {
+		cerrarDialogoConfirmacion(false);
+	}
+});
+
+function confirmarAccion(mensaje) {
+	if (resolverConfirmacion) {
+		throw new Error("Ya hay una confirmación abierta.");
+	}
+	document.querySelector("#mensajeConfirmacion").textContent = mensaje;
+	return new Promise((resolve, reject) => {
+		resolverConfirmacion = resolve;
+		try {
+			dialogoConfirmacion.showModal();
+		} catch (error) {
+			resolverConfirmacion = null;
+			reject(error);
+		}
+	});
+}
+
 //Crea un input, no admite valores numericos negativos
 function crearInput(tipo, valor, clave) {
 	const input = document.createElement("input");
@@ -480,6 +527,78 @@ function iniciarEdicionMapa() {
 				}
 			}
 		},
+		onCoordenadasChange:grupos => {
+			const contenedor = document.querySelector("#coordenadasMapa");
+			const firma = grupos.map(grupo => `${grupo.id}:${grupo.puntos.length}`).join("|");
+			if (grupos.length > 0 && contenedor.dataset.firmaCoordenadas === firma) {
+				grupos.forEach((grupo, indiceGrupo) => {
+					grupo.puntos.forEach((punto, indicePunto) => {
+						const fila = contenedor.querySelector(
+							`[data-grupo-coordenadas="${indiceGrupo}"][data-punto-coordenadas="${indicePunto}"]`
+						);
+						fila.querySelector('[data-eje="x"]').value = String(punto.x);
+						fila.querySelector('[data-eje="y"]').value = String(punto.y);
+					});
+				});
+				return;
+			}
+			contenedor.replaceChildren();
+			if (grupos.length === 0) {
+				delete contenedor.dataset.firmaCoordenadas;
+				const mensaje = document.createElement("p");
+				mensaje.textContent = "Seleccione un elemento del mapa para ver sus coordenadas.";
+				contenedor.appendChild(mensaje);
+				return;
+			}
+			contenedor.dataset.firmaCoordenadas = firma;
+			grupos.forEach((grupo, indiceGrupo) => {
+				const seccion = document.createElement("section");
+				seccion.className = "grupo-coordenadas-mapa";
+				const titulo = document.createElement("h4");
+				titulo.textContent = grupo.titulo;
+				const lista = document.createElement("ol");
+				grupo.puntos.forEach((punto, indicePunto) => {
+					const coordenada = document.createElement("li");
+					coordenada.className = "coordenada-mapa";
+					coordenada.dataset.grupoCoordenadas = String(indiceGrupo);
+					coordenada.dataset.puntoCoordenadas = String(indicePunto);
+					for (const eje of ["x", "y"]) {
+						const etiqueta = document.createElement("label");
+						etiqueta.textContent = eje.toUpperCase();
+						const entrada = document.createElement("input");
+						entrada.type = "number";
+						entrada.step = "any";
+						entrada.value = String(punto[eje]);
+						entrada.dataset.eje = eje;
+						entrada.setAttribute(
+							"aria-label",
+							`${grupo.titulo}, punto ${indicePunto + 1}, ${eje.toUpperCase()}`
+						);
+						etiqueta.appendChild(entrada);
+						coordenada.appendChild(etiqueta);
+					}
+					coordenada.querySelectorAll("input").forEach(entrada => {
+						entrada.addEventListener("change", () => {
+							const fila = entrada.closest(".coordenada-mapa");
+							const x = fila.querySelector('[data-eje="x"]').valueAsNumber;
+							const y = fila.querySelector('[data-eje="y"]').valueAsNumber;
+							if (![x, y].every(Number.isFinite)) {
+								mostrarEstado("Ingrese valores numéricos válidos para X e Y.", "error");
+								return;
+							}
+							try {
+								editorMapa?.actualizarCoordenada(indiceGrupo, indicePunto, x, y);
+							} catch (error) {
+								mostrarError(error);
+							}
+						});
+					});
+					lista.appendChild(coordenada);
+				});
+				seccion.append(titulo, lista);
+				contenedor.appendChild(seccion);
+			});
+		},
 		onDivision:solicitud => abrirDialogoDivision(solicitud, campagna),
 		onActionComplete:() => seleccionarHerramientaMapa("seleccionar")
 	});
@@ -488,6 +607,10 @@ function iniciarEdicionMapa() {
 		false
 	);
 	document.querySelector("#panelEdicionMapa").hidden = false;
+	document.querySelector("#opcionesAvanzadasMapa").hidden = true;
+	document.querySelector("#btnVistaAvanzadaMapa").setAttribute("aria-expanded", "false");
+	document.querySelector("#btnPuntosColoresMapa").textContent = "Ocultar puntos de colores";
+	document.querySelector("#btnPuntosColoresMapa").setAttribute("aria-pressed", "true");
 	document.querySelector("#btnIniciarEdicionMapa").hidden = true;
 	document.querySelector(".ayuda-edicion-plano").hidden = false;
 	document.body.classList.add("mapa-en-edicion");
@@ -505,6 +628,8 @@ function cerrarEdicionMapa() {
 	editorMapa?.destruir();
 	editorMapa = null;
 	document.querySelector("#panelEdicionMapa").hidden = true;
+	document.querySelector("#opcionesAvanzadasMapa").hidden = true;
+	document.querySelector("#btnVistaAvanzadaMapa").setAttribute("aria-expanded", "false");
 	document.querySelector("#btnIniciarEdicionMapa").hidden = false;
 	document.querySelector(".ayuda-edicion-plano").hidden = true;
 	document.body.classList.remove("mapa-en-edicion");
@@ -750,6 +875,19 @@ document.querySelector("#btnAyudaMapa").addEventListener("click", () => {
 document.querySelector("#btnCerrarAyudaMapa").addEventListener("click", () => {
 	document.querySelector("#dialogoAyudaMapa").close();
 });
+document.querySelector("#btnVistaAvanzadaMapa").addEventListener("click", evento => {
+	const panel = document.querySelector("#opcionesAvanzadasMapa");
+	panel.hidden = !panel.hidden;
+	evento.currentTarget.setAttribute("aria-expanded", String(!panel.hidden));
+});
+document.querySelector("#btnPuntosColoresMapa").addEventListener("click", evento => {
+	const visibles = evento.currentTarget.getAttribute("aria-pressed") !== "true";
+	evento.currentTarget.setAttribute("aria-pressed", String(visibles));
+	evento.currentTarget.textContent = visibles
+		? "Ocultar puntos de colores"
+		: "Mostrar puntos de colores";
+	editorMapa?.establecerPuntosColoresVisibles(visibles);
+});
 document.querySelector("#potreroEdicionMapa").addEventListener("change", evento => {
 	if (!editorMapa) {
 		return;
@@ -850,9 +988,18 @@ document.querySelector("#btnCancelarDivisionMapa").addEventListener("click", () 
 document.querySelector("#btnDeshacerMapa").addEventListener("click", () => {
 	deshacerEdicionMapa();
 });
-document.querySelector("#btnCancelarEdicionMapa").addEventListener("click", () => {
-	if (hayCambiosEnEdicion && !window.confirm("¿Desea descartar todos los cambios del mapa?")) {
-		return;
+document.querySelector("#btnCancelarEdicionMapa").addEventListener("click", async () => {
+	if (hayCambiosEnEdicion) {
+		let confirmado;
+		try {
+			confirmado = await confirmarAccion("¿Desea descartar todos los cambios del mapa?");
+		} catch (error) {
+			mostrarError(error);
+			return;
+		}
+		if (!confirmado) {
+			return;
+		}
 	}
 	const campagna = actualizarSelectores(selectorAgno.value, selectorCampagna.value);
 	if (campagna && estadoInicialMapa) {

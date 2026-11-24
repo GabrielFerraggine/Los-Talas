@@ -76,6 +76,8 @@ button[aria-pressed="true"]:hover {
     filter: brightness(1.08);
 }
 .estado-app {
+    position: sticky;
+    top: 0;
     margin: 0.75rem 0;
     padding: 0.75rem 1rem;
     border-left: 0.3rem solid var(--green);
@@ -191,7 +193,8 @@ svg{
 }
 #panelEdicionMapa[hidden],
 #opcionesRayado[hidden],
-#opcionesUnion[hidden] {
+#opcionesUnion[hidden],
+#opcionesAvanzadasMapa[hidden] {
     display: none;
 }
 .herramientas-mapa,
@@ -207,6 +210,43 @@ svg{
     overflow: hidden;
     animation: desplegar-opciones 0.2s ease-out;
 }
+.opciones-avanzadas-mapa {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 16rem;
+    overflow: auto;
+    padding: 0.6rem;
+    border: 1px solid var(--muted);
+    border-radius: 0.35rem;
+}
+.opciones-avanzadas-mapa h3,
+.opciones-avanzadas-mapa p {
+    margin: 0;
+}
+.grupo-coordenadas-mapa h4 {
+    margin: 0.4rem 0 0.2rem;
+}
+.grupo-coordenadas-mapa ol {
+    margin: 0;
+    padding-left: 1.8rem;
+    font-variant-numeric: tabular-nums;
+}
+.coordenada-mapa {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 0.25rem;
+}
+.coordenada-mapa label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+.coordenada-mapa input {
+    width: 7rem;
+}
 .puntos-edicion {
     cursor: move;
 }
@@ -220,7 +260,8 @@ svg{
     cursor: grabbing;
 }
 #dialogoDivisionMapa,
-#dialogoAyudaMapa {
+#dialogoAyudaMapa,
+#dialogoConfirmacion {
     max-width: min(42rem, 90vw);
     max-height: 85vh;
     overflow: auto;
@@ -229,8 +270,24 @@ svg{
     background: var(--paper);
 }
 #dialogoDivisionMapa::backdrop,
-#dialogoAyudaMapa::backdrop {
+#dialogoAyudaMapa::backdrop,
+#dialogoConfirmacion::backdrop {
     background: rgb(0 0 0 / 45%);
+}
+#dialogoConfirmacion {
+    width: min(26rem, 90vw);
+}
+#dialogoConfirmacion h2,
+#dialogoConfirmacion p {
+    margin: 0 0 0.75rem;
+}
+#dialogoConfirmacion p {
+    text-align: left;
+}
+.acciones-confirmacion {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
 }
 #dialogoAyudaMapa {
     width: min(42rem, 90vw);
@@ -401,6 +458,10 @@ svg{
     }
     .datos-division {
         grid-template-columns: 1fr;
+    }
+    #seccionEdicioPlano,
+    body.mapa-en-edicion #seccionEdicioPlano {
+        display: none;
     }
 }
 

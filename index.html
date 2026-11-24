@@ -54,6 +54,15 @@
                         <button id="btnHerramientaEliminarElemento" type="button" aria-pressed="false">Eliminar zona o circunferencia</button>
                         <button id="btnHerramientaEliminar" type="button" aria-pressed="false">Unir subsección</button>
                     </div>
+                    <button id="btnVistaAvanzadaMapa" type="button" aria-expanded="false" aria-controls="opcionesAvanzadasMapa">Vista avanzada</button>
+                    <section id="opcionesAvanzadasMapa" class="opciones-avanzadas-mapa" aria-labelledby="tituloOpcionesAvanzadasMapa" hidden>
+                        <h3 id="tituloOpcionesAvanzadasMapa">Coordenadas del elemento seleccionado</h3>
+                        <p>Edite X e Y en campos separados. En los controles de radio o tamaño, ambos valores determinan la distancia desde el centro.</p>
+                        <button id="btnPuntosColoresMapa" type="button" aria-pressed="true">Ocultar puntos de colores</button>
+                        <div id="coordenadasMapa" aria-live="polite">
+                            <p>Seleccione un elemento del mapa para ver sus coordenadas.</p>
+                        </div>
+                    </section>
                     <div id="opcionesRayado" class="opciones-rayado" hidden>
                         <span>Estilo de zona</span>
                         <label><input type="radio" name="estiloZona" value="diag" checked> Rayado</label>
@@ -159,26 +168,25 @@
     <dialog id="dialogoAyudaMapa" aria-labelledby="tituloAyudaMapa">
         <div class="contenido-ayuda-mapa">
             <h2 id="tituloAyudaMapa">Ayuda para editar el mapa</h2>
-            <p>Seleccione una herramienta y siga las indicaciones que aparecen debajo de la barra de navegación.</p>
             <dl>
-                <dt>Editar mapa</dt>
-                <dd>Activa el modo de edición. Al comenzar se muestra el mapa completo; las herramientas aparecen a la derecha.</dd>
                 <dt>Potrero o subsección</dt>
-                <dd>Elija un potrero para acercar la vista. “Vista general” vuelve al encuadre completo del mapa. También puede seleccionar potreros haciendo clic en el mapa.</dd>
+                <dd>Elije un potrero para acercar la vista. “Vista general” vuelve al encuadre completo del mapa. También permite seleccionar potreros haciendo clic en el mapa.</dd>
                 <dt>Editar puntos</dt>
                 <dd>Seleccione un potrero o elemento del mapa para mostrar sus puntos. Arrastre un punto o una letra de subsección para cambiar su posición.</dd>
                 <dt>Nueva subsección</dt>
-                <dd>Elija el potrero, trace una línea divisoria con dos clics y marque con un tercer clic el lado que será la primera sección. En el diálogo, indique para cada sección su etiqueta, hectáreas, cultivo y hectáreas sembradas. “Confirmar división” aplica esos datos y “Cancelar división” descarta el trazado pendiente.</dd>
+                <dd>Elija el potrero, trace una línea divisoria con dos clicks y marque con un tercer click el lado que será la primera sección. En el diálogo, indique para cada sección su etiqueta, hectáreas, cultivo y hectáreas sembradas. “Confirmar división” aplica esos datos y “Cancelar división” descarta el trazado pendiente.</dd>
                 <dt>Agregar punto intermedio</dt>
-                <dd>Primero seleccione el elemento que quiere modificar; después haga clic cerca del borde para insertar un vértice.</dd>
+                <dd>Primero seleccione el elemento que quiere modificar; después haga click cerca del borde donde desea insertar un vértice.</dd>                
                 <dt>Nueva zona</dt>
-                <dd>Marque al menos tres vértices y pulse “Finalizar zona”. Elija “Rayado” para líneas diagonales, “Cruz” para el patrón cruzado o “Monte” para el patrón equis.</dd>
+                <dd>Marque al menos tres vértices y pulse “Finalizar zona”. Elija “Rayado” para líneas diagonales, “Cruz” para el patrón cruzado o “Monte” para el patrón en x.</dd>
                 <dt>Nueva circunferencia</dt>
-                <dd>Marque el centro y un segundo punto para definir el radio. Active “Dibujar óvalo” para marcar, en cambio, un punto para el ancho y otro para la altura.</dd>
+                <dd>Marque el centro y un segundo punto para definir el radio. Activar “Dibujar óvalo” para marcar, en cambio, un punto para el ancho y otro para la altura.</dd>
                 <dt>Eliminar zona o circunferencia</dt>
                 <dd>Active la herramienta y haga clic sobre la zona o circunferencia que desea quitar; se pedirá confirmación.</dd>
                 <dt>Unir subsección</dt>
                 <dd>Seleccione la subsección, elija otra sección del mismo potrero y confirme. No se pueden unir secciones con cultivos distintos ni eliminar potreros completos.</dd>
+                <dt>Vista avanzada</dt>
+                <dd>Muestra las coordenadas del elemento seleccionado en el orden usado para construirlo, con campos separados para X e Y. En los controles de radio o tamaño, ambos valores determinan la distancia desde el centro. Use “Ocultar puntos de colores” o “Mostrar puntos de colores” para alternar los manejadores del mapa.</dd>
                 <dt>Finalizar zona</dt>
                 <dd>Cierra y guarda la zona poligonal que está dibujando.</dd>
                 <dt>Deshacer</dt>
@@ -224,6 +232,14 @@
                 <button type="submit">Confirmar división</button>
             </div>
         </form>
+    </dialog>
+    <dialog id="dialogoConfirmacion" aria-labelledby="tituloConfirmacion">
+        <h2 id="tituloConfirmacion">Confirmar acción</h2>
+        <p id="mensajeConfirmacion"></p>
+        <div class="acciones-confirmacion">
+            <button id="btnCancelarConfirmacion" type="button">Cancelar</button>
+            <button id="btnAceptarConfirmacion" type="button" autofocus>Confirmar</button>
+        </div>
     </dialog>
     <footer></footer>
     <script src="js/Mapa.js"></script>

@@ -11,11 +11,13 @@ class EditorMapa {
     #onSeleccion;
     #onDivision;
     #onActionComplete;
+    #onCoordenadasChange;
     #capaPuntos;
     #arrastre = null;
+    #mostrarPuntosColores = true;
     #coloresPuntos = new WeakMap();
 
-    constructor({svg, datos, onChange, onBeforeChange, onSeleccion, onDivision, onActionComplete}) {
+    constructor({svg, datos, onChange, onBeforeChange, onSeleccion, onDivision, onActionComplete, onCoordenadasChange}) {
         this.#svg = svg;
         this.#datos = normalizarMapa(datos);
         this.#onChange = onChange;
@@ -23,6 +25,7 @@ class EditorMapa {
         this.#onSeleccion = onSeleccion;
         this.#onDivision = onDivision;
         this.#onActionComplete = onActionComplete;
+        this.#onCoordenadasChange = onCoordenadasChange;
         this.#capaPuntos = document.createElementNS("http://www.w3.org/2000/svg", "g");
         this.#capaPuntos.classList.add("puntos-edicion");
         mapa.appendChild(this.#capaPuntos);
@@ -33,7 +36,7 @@ class EditorMapa {
         this.#renderizarPuntos();
     }
 
-    #click = evento => {
+    #click = async evento => {
         if (evento.target.closest(".punto-edicion")) {
             return;
         }
@@ -61,7 +64,14 @@ class EditorMapa {
             }
             const tipo = elemento.dataset.elementType;
             const indice = Number(elemento.dataset.elementIndex);
-            if (!window.confirm("¿Desea eliminar esta zona del mapa?")) {
+            let confirmado;
+            try {
+                confirmado = await confirmarAccion("¿Desea eliminar esta zona del mapa?");
+            } catch (error) {
+                mostrarError(error);
+                return;
+            }
+            if (!confirmado) {
                 return;
             }
             this.#onBeforeChange();
@@ -344,6 +354,126 @@ class EditorMapa {
         return [];
     }
 
+    #coordenadasDelObjetivo() {
+        const {tipo, indice, numero, indiceLote, indiceSub} = this.#objetivo;
+        const crearPunto = (x, y, actualizar) => ({x, y, actualizar});
+        const crearVertices = puntos => puntos.map(punto => crearPunto(
+            punto[0],
+            punto[1],
+            (x, y) => {
+                punto[0] = x;
+                punto[1] = y;
+            }
+        ));
+        if (tipo === "potrero") {
+            const lote = this.#datos.lotes.find(item => String(item.n) === String(numero));
+            if (!lote) {
+                return [];
+            }
+            return [
+                {id:`potrero:${lote.n}`, titulo:`Potrero ${lote.n}`, puntos:crearVertices(lote.pts)},
+                ...(lote.zonas || []).map(zona => ({
+                    id:`subseccion:${zona.numero}`,
+                    titulo:`Subsección ${zona.numero}`,
+                    puntos:crearVertices(zona.pts)
+                }))
+            ];
+        }
+
+        const poligonos = this.#poligonosDelObjetivo();
+        if (poligonos.length > 0) {
+            const nombres = {
+                rayado:"Zona rayada",
+                zona:"Zona rayada",
+                monte:"Monte",
+                punteada:"Línea punteada"
+            };
+            const titulo = nombres[tipo] || "Elemento";
+            return poligonos.map((poligono, indicePoligono) => ({
+                id:`${tipo}:${indice}:${indicePoligono}`,
+                titulo:poligonos.length > 1 ? `${titulo} ${indicePoligono + 1}` : titulo,
+                puntos:crearVertices(poligono.puntos)
+            }));
+        }
+
+        if (tipo === "mancha") {
+            const mancha = this.#datos.manchas[indice];
+            if (!mancha) {
+                return [];
+            }
+            const [x, y, rx, ry] = mancha;
+            return [{
+                id:`mancha:${indice}`,
+                titulo:"Puntos de control",
+                puntos:[
+                    crearPunto(x, y, (nuevoX, nuevoY) => {
+                        mancha[0] = nuevoX;
+                        mancha[1] = nuevoY;
+                    }),
+                    crearPunto(x + rx, y, (nuevoX, nuevoY) => {
+                        mancha[2] = Math.max(0.5, Math.hypot(nuevoX - mancha[0], nuevoY - mancha[1]));
+                    }),
+                    crearPunto(x, y + ry, (nuevoX, nuevoY) => {
+                        mancha[3] = Math.max(0.5, Math.hypot(nuevoX - mancha[0], nuevoY - mancha[1]));
+                    })
+                ]
+            }];
+        }
+        if (tipo === "circulo") {
+            const circulo = this.#datos.circulos[indice];
+            return circulo
+                ? [{
+                    id:`circulo:${indice}`,
+                    titulo:"Puntos de control",
+                    puntos:[
+                        crearPunto(circulo.cx, circulo.cy, (x, y) => {
+                            circulo.cx = x;
+                            circulo.cy = y;
+                        }),
+                        crearPunto(circulo.cx + circulo.r, circulo.cy, (x, y) => {
+                            circulo.r = Math.max(0.5, Math.hypot(x - circulo.cx, y - circulo.cy));
+                        })
+                    ]
+                }]
+                : [];
+        }
+        if (tipo === "ovalo") {
+            const ovalo = this.#datos.ovalos[indice];
+            return ovalo
+                ? [{
+                    id:`ovalo:${indice}`,
+                    titulo:"Puntos de control",
+                    puntos:[
+                        crearPunto(ovalo.cx, ovalo.cy, (x, y) => {
+                            ovalo.cx = x;
+                            ovalo.cy = y;
+                        }),
+                        crearPunto(ovalo.cx + ovalo.rx, ovalo.cy, (x, y) => {
+                            ovalo.rx = Math.max(0.5, Math.hypot(x - ovalo.cx, y - ovalo.cy));
+                        }),
+                        crearPunto(ovalo.cx, ovalo.cy + ovalo.ry, (x, y) => {
+                            ovalo.ry = Math.max(0.5, Math.hypot(x - ovalo.cx, y - ovalo.cy));
+                        })
+                    ]
+                }]
+                : [];
+        }
+        if (tipo === "subdivision") {
+            const sub = this.#datos.lotes[indiceLote]?.subs[indiceSub];
+            return sub
+                ? [{
+                    id:`subdivision:${indiceLote}:${indiceSub}`,
+                    titulo:`Etiqueta ${sub[0]}`,
+                    puntos:[crearPunto(sub[1], sub[2], (x, y) => {
+                        sub[1] = x;
+                        sub[2] = y;
+                    })]
+                }]
+                : [];
+        }
+        return [];
+    }
+
     #renderizarPuntos() {
         this.#capaPuntos.replaceChildren();
         const agregar = (x, y, mover, identidad) => {
@@ -351,6 +481,7 @@ class EditorMapa {
             circulo.setAttribute("cx", x);
             circulo.setAttribute("cy", y);
             circulo.setAttribute("r", "5");
+            circulo.setAttribute("visibility", this.#mostrarPuntosColores ? "visible" : "hidden");
             if (identidad && !this.#coloresPuntos.has(identidad)) {
                 this.#coloresPuntos.set(identidad, `hsl(${Math.random() * 360}, 80%, 48%)`);
             }
@@ -456,6 +587,7 @@ class EditorMapa {
             agregar(this.#division.centro[0], this.#division.centro[1], () => {});
         }
         this.#puntosDibujo.forEach(([x, y]) => agregar(x, y, () => {}));
+        this.#onCoordenadasChange?.(this.#coordenadasDelObjetivo());
     }
 
     obtenerDatos() {
@@ -478,6 +610,30 @@ class EditorMapa {
         this.#modo = modo;
         this.#puntosDibujo = [];
         this.#division = null;
+        this.#renderizarPuntos();
+    }
+
+    establecerPuntosColoresVisibles(visibles) {
+        this.#mostrarPuntosColores = visibles;
+        this.#capaPuntos.querySelectorAll(".punto-edicion").forEach(punto => {
+            punto.setAttribute("visibility", visibles ? "visible" : "hidden");
+        });
+    }
+
+    actualizarCoordenada(indiceGrupo, indicePunto, x, y) {
+        if (![x, y].every(Number.isFinite)) {
+            throw new Error("Ingrese coordenadas numéricas válidas.");
+        }
+        const punto = this.#coordenadasDelObjetivo()[indiceGrupo]?.puntos[indicePunto];
+        if (!punto) {
+            throw new Error("El punto seleccionado ya no está disponible.");
+        }
+        if (punto.x === x && punto.y === y) {
+            return;
+        }
+        this.#onBeforeChange();
+        punto.actualizar(x, y);
+        this.#onChange(this.#datos);
         this.#renderizarPuntos();
     }
 

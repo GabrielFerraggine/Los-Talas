@@ -6,6 +6,7 @@ let listaCultivos = [];
 let coloresCultivos = {};
 let hayCambiosSinGuardar = false;
 let hayCambiosEnEdicion = false;
+let datosPHPDisponibles = false;
 
 window.addEventListener("beforeunload", (e) => {
 	if (hayCambiosSinGuardar || hayCambiosEnEdicion) {
@@ -16,6 +17,10 @@ window.addEventListener("beforeunload", (e) => {
 
 const selectorTema = document.querySelector("#modoOscuro");
 const estadoApp = document.querySelector("#estado-app");
+const botonIniciarSesion = document.querySelector("#btnIniciarSesion");
+const botonCerrarSesion = document.querySelector("#btnCerrarSesion");
+const formularioLogin = document.querySelector("#formLogin");
+const dialogoLogin = document.querySelector("#dialogoLogin");
 const temaGuardado = localStorage.getItem("tema");
 const temaInicial = temaGuardado === "light" || temaGuardado === "dark"
 	? temaGuardado
@@ -614,7 +619,7 @@ function iniciarEdicionMapa() {
 	document.querySelector("#btnIniciarEdicionMapa").hidden = true;
 	document.querySelector(".ayuda-edicion-plano").hidden = false;
 	document.body.classList.add("mapa-en-edicion");
-	for (const id of ["btnAbrir", "btnGuardar", "btnAbrirServidor", "btnGuardarServidor"]) {
+	for (const id of ["btnAbrir", "btnGuardar", "btnAbrirServidor", "btnGuardarServidor", "btnIniciarSesion", "btnCerrarSesion"]) {
 		const boton = document.getElementById(id);
 		if (boton) {
 			boton.disabled = true;
@@ -634,7 +639,7 @@ function cerrarEdicionMapa() {
 	document.querySelector(".ayuda-edicion-plano").hidden = true;
 	document.body.classList.remove("mapa-en-edicion");
 	restaurarZoomMapa();
-	for (const id of ["btnAbrir", "btnGuardar", "btnAbrirServidor", "btnGuardarServidor"]) {
+	for (const id of ["btnAbrir", "btnGuardar", "btnAbrirServidor", "btnGuardarServidor", "btnIniciarSesion", "btnCerrarSesion"]) {
 		const boton = document.getElementById(id);
 		if (boton) {
 			boton.disabled = false;
@@ -1049,15 +1054,17 @@ document.getElementById("bntCrearNuevaCampagna").addEventListener("click", () =>
 });
 document.getElementById("btnAbrirServidor").addEventListener("click", async () => {
 	try {
-		const datos = await cargarDesdeServidor();
+		const datos = await cargarDesdePHP();
 		listaCampagnas = datos.listaCampagnas;
 		listaPotreros = datos.listaPotreros;
 		listaCultivos = datos.listaCultivos;
 		coloresCultivos = datos.coloresCultivos;
 		hayCambiosSinGuardar = false;
 		hayCambiosEnEdicion = false;
+		datosPHPDisponibles = true;
+		actualizarInterfazSesion(obtenerUsuarioPHP());
 		renderizarDatos();
-		mostrarEstado("Comunicacion correcta con el servidor.", "success");
+		mostrarEstado("Datos cargados desde el servidor.", "success");
 	} catch (error) {
 		mostrarError(error);
 	}
@@ -1072,11 +1079,100 @@ document.getElementById("btnGuardarServidor").addEventListener("click", async ()
 			hayCambiosEnEdicion = false;
 			renderizarDatos();
 		}
-		await guardarEnServidor(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos);
+		await guardarEnPHP(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos);
 		hayCambiosSinGuardar = false;
-		mostrarEstado("Archivo guardado en servidor correctamente.", "success");
+		mostrarEstado("Datos guardados en el servidor correctamente.", "success");
 	} catch (error) {
 		mostrarError(error);
+	}
+});
+function actualizarInterfazSesion(usuario) {
+	const autenticado = Boolean(usuario);
+	botonIniciarSesion.hidden = autenticado;
+	botonCerrarSesion.hidden = !autenticado;
+	document.querySelector("#sesionActiva").hidden = !autenticado;
+	document.querySelector("#sesionActiva").textContent = autenticado
+		? `Sesión: ${usuario.user}`
+		: "";
+	document.querySelector("#btnAbrirServidor").hidden = !autenticado;
+	document.querySelector("#btnGuardarServidor").hidden =
+		!autenticado || !datosPHPDisponibles || usuario.role !== "editor";
+}
+
+botonIniciarSesion.addEventListener("click", () => {
+	dialogoLogin.showModal();
+	document.querySelector("#usuarioLogin").focus();
+});
+document.querySelector("#btnCancelarLogin").addEventListener("click", () => {
+	dialogoLogin.close();
+});
+formularioLogin.addEventListener("submit", async evento => {
+	evento.preventDefault();
+	const botonEnviar = document.querySelector("#btnEnviarLogin");
+	const datos = new FormData(formularioLogin);
+	botonEnviar.disabled = true;
+	try {
+		const usuario = await loginPHP(
+			datos.get("user").toString(),
+			datos.get("password").toString()
+		);
+		actualizarInterfazSesion(usuario);
+		formularioLogin.reset();
+		dialogoLogin.close();
+	} catch (error) {
+		mostrarError(error);
+		return;
+	} finally {
+		botonEnviar.disabled = false;
+	}
+
+	try {
+		const datos = await cargarDesdePHP();
+		listaCampagnas = datos.listaCampagnas;
+		listaPotreros = datos.listaPotreros;
+		listaCultivos = datos.listaCultivos;
+		coloresCultivos = datos.coloresCultivos;
+		hayCambiosSinGuardar = false;
+		hayCambiosEnEdicion = false;
+		datosPHPDisponibles = true;
+		actualizarInterfazSesion(obtenerUsuarioPHP());
+		renderizarDatos();
+		mostrarEstado("Sesión iniciada y datos cargados correctamente.", "success");
+	} catch (error) {
+		mostrarError(error);
+	}
+});
+botonCerrarSesion.addEventListener("click", async () => {
+	if (hayCambiosSinGuardar || hayCambiosEnEdicion) {
+		let confirmado;
+		try {
+			confirmado = await confirmarAccion("Hay cambios sin guardar. ¿Desea cerrar sesión y descartarlos?");
+		} catch (error) {
+			mostrarError(error);
+			return;
+		}
+		if (!confirmado) {
+			return;
+		}
+	}
+
+	botonCerrarSesion.disabled = true;
+	try {
+		await logoutPHP();
+		listaCampagnas = [];
+		listaPotreros = [];
+		listaCultivos = [];
+		coloresCultivos = {};
+		hayCambiosSinGuardar = false;
+		hayCambiosEnEdicion = false;
+		datosPHPDisponibles = false;
+		actualizarInterfazSesion(null);
+		renderizarDatos();
+		mostrarEstado("Sesión cerrada correctamente.", "success");
+	} catch (error) {
+		mostrarError(error);
+	} finally {
+		botonCerrarSesion.disabled = false;
 	}
 });
 document.getElementById("btnNuevoCultivo").addEventListener("click", () => {
@@ -1197,21 +1293,10 @@ botonConfirmarBorrarCultivo.addEventListener("click", () => {
 
 
 
-//-------------------------init para Netlify------------------
-async function init() {
-    try {
-        const datos = await abrirArchivoPorDefecto();
-        listaCampagnas = datos.listaCampagnas;
-        listaPotreros = datos.listaPotreros;
-        listaCultivos = datos.listaCultivos;
-        coloresCultivos = datos.coloresCultivos;
-        hayCambiosSinGuardar = false;
-        hayCambiosEnEdicion = false;
-        renderizarDatos();
-        mostrarEstado("Datos cargados correctamente.", "success");
-    } catch (error) {
-        mostrarError(error);
-    }
+// Los datos privados solo se cargan después de autenticar con la API.
+function init() {
+	actualizarInterfazSesion(obtenerUsuarioPHP());
+	mostrarEstado("Inicie sesión para cargar los datos.", "success");
 }
 
 init();

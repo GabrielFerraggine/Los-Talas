@@ -1,0 +1,12 @@
+[
+    {
+        "user": "editor1",
+        "hash": "$2y$12$Nf35c3XwxCcSAfQLtWG8k.1GwJzPgamB5Z5NUaJBWps1LeDUf0bd.",
+        "role": "editor"
+    },
+    {
+        "user": "lector1",
+        "hash": "$2y$12$ljh.tuWlY33n6jI4mgh3IeEC8y4fw0fz\/11rEyfdMTBF\/OOn8pEWW",
+        "role": "lector"
+    }
+]

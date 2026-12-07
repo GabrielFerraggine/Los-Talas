@@ -123,15 +123,63 @@ async function guardarArchivo(listaCampagnas, listaPotreros, listaCultivos, colo
     await escritura.close();
 }
 
+//----------------------Servidor PHP (con login)------------------------
+const URL_API_PHP = "./api";  // misma carpeta que index.html, mismo origen
 
+let csrfPHP = null;
+let versionPHP = null;
+let usuarioPHP = null;       // { user, role }
 
-//--------------------------Uso en Netlify----------------------------------
-const URL_DATOS_POR_DEFECTO = "datos.json";
+async function respuestaPHP(resp) {
+    const cuerpo = await resp.json().catch(() => ({}));
+    if (resp.status === 401) throw new Error("SESION");
+    if (!resp.ok) throw new Error(cuerpo.error || `Error del servidor (${resp.status})`);
+    return cuerpo;
+}
 
-async function abrirArchivoPorDefecto() {
-    const resp = await fetch(URL_DATOS_POR_DEFECTO, { cache: "no-store" });
-    if (!resp.ok) {
-        throw new Error(`No se pudo cargar ${URL_DATOS_POR_DEFECTO} (${resp.status})`);
+async function loginPHP(user, password) {
+    const resp = await fetch(`${URL_API_PHP}/login.php`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user, password })
+    });
+    if (resp.status === 401) throw new Error("Usuario o contraseña incorrectos");
+    const info = await respuestaPHP(resp);
+    csrfPHP = info.csrf;
+    usuarioPHP = { user: info.user, role: info.role };
+    return usuarioPHP;
+}
+
+async function logoutPHP() {
+    await respuestaPHP(await fetch(`${URL_API_PHP}/logout.php`, {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfPHP }
+    }));
+    csrfPHP = versionPHP = usuarioPHP = null;
+}
+
+function obtenerUsuarioPHP() {
+    return usuarioPHP;
+}
+
+async function cargarDesdePHP() {
+    const { version, datos } = await respuestaPHP(await fetch(`${URL_API_PHP}/datos.php`));
+    versionPHP = version;
+    if (!datos) {
+        // Todavía no hay datos guardados
+        return { listaCampagnas: [], listaPotreros: [], listaCultivos: [], coloresCultivos: {} };
     }
-    return procesarDatos(await resp.json());
+    return procesarDatos(datos);
+}
+
+async function guardarEnPHP(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos) {
+    const datos = JSON.parse(serializarDatos(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos));
+    const resp = await fetch(`${URL_API_PHP}/datos.php`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfPHP },
+        body: JSON.stringify({ version: versionPHP, datos })
+    });
+    const res = await respuestaPHP(resp);
+    versionPHP = res.version;   // sin esto, el siguiente guardado daría 409
+    return res;
 }

@@ -60,6 +60,27 @@ nav {
 nav button{
     height: 1.5rem;
 }
+#sesionActiva {
+    align-self: center;
+    margin: 0 0.5rem;
+}
+#dialogoLogin {
+    width: min(24rem, 90vw);
+}
+#formLogin {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+#formLogin h2 {
+    margin: 0 0 0.5rem;
+}
+.acciones-login {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
 button, select, input {
     background-color: var(--hl);
 }

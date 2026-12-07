@@ -1,0 +1,21 @@
+2026-12-07 13:40:41 | - | ::1 | login fallido para 'editor1'
+2026-12-07 13:40:48 | - | ::1 | login fallido para 'editor1'
+2026-12-07 13:40:49 | - | ::1 | login fallido para 'editor1'
+2026-12-07 13:40:59 | - | ::1 | login fallido para 'editor1'
+2026-12-07 13:41:07 | - | ::1 | login fallido para 'editor1'
+2026-12-07 13:41:54 | - | ::1 | login bloqueado para 'editor1'
+2026-12-07 13:41:55 | - | ::1 | login bloqueado para 'editor1'
+2026-12-07 13:41:55 | - | ::1 | login bloqueado para 'editor1'
+2026-12-07 13:42:37 | - | ::1 | login fallido para 'editor1'
+2026-12-07 13:42:53 | - | ::1 | login fallido para 'lector1'
+2026-12-07 13:44:38 | editor1 | 127.0.0.1 | login ok
+2026-12-07 13:45:21 | lector1 | ::1 | login ok
+2026-12-07 13:47:50 | lector1 | ::1 | logout
+2026-12-07 13:47:59 | editor1 | ::1 | login ok
+2026-12-07 13:48:15 | editor1 | ::1 | guardó datos.json
+2026-12-07 13:48:27 | editor1 | ::1 | guardó datos.json
+2026-12-07 13:48:43 | editor1 | ::1 | login ok
+2026-12-07 13:48:55 | editor1 | ::1 | guardó datos.json
+2026-12-07 13:50:55 | editor1 | ::1 | logout
+2026-12-07 14:31:09 | editor1 | ::1 | login ok
+2026-12-07 14:33:28 | editor1 | ::1 | logout

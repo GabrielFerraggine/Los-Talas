@@ -11,15 +11,27 @@
         <h1>Los Talas</h1>
     </header>
     <nav>
-        <button id="btnAbrir" hidden>Abrir JSON</button>
-        <button id="btnGuardar" hidden>Guardar JSON</button>
-        <button id="btnAbrirServidor" hidden>Cargar desde servidor</button>
-        <button id="btnGuardarServidor" hidden>Guardar en servidor</button>
+        <button id="btnIniciarSesion" type="button">Iniciar sesión</button>
+        <span id="sesionActiva" aria-live="polite" hidden></span>
+        <button id="btnCerrarSesion" type="button" hidden>Cerrar sesión</button>
         <label class="theme-switch" for="modoOscuro">
             <span>Modo oscuro</span>
             <input id="modoOscuro" type="checkbox" role="switch" aria-label="Activar modo oscuro">
         </label>
     </nav>
+    <dialog id="dialogoLogin" aria-labelledby="tituloLogin">
+        <form id="formLogin" method="dialog">
+            <h2 id="tituloLogin">Iniciar sesión</h2>
+            <label for="usuarioLogin">Usuario</label>
+            <input id="usuarioLogin" name="user" type="text" autocomplete="username" required>
+            <label for="contrasenaLogin">Contraseña</label>
+            <input id="contrasenaLogin" name="password" type="password" autocomplete="current-password" required>
+            <div class="acciones-login">
+                <button id="btnCancelarLogin" type="button">Cancelar</button>
+                <button id="btnEnviarLogin" type="submit">Ingresar</button>
+            </div>
+        </form>
+    </dialog>
     <div id="estado-app" class="estado-app" role="status" aria-live="polite" aria-atomic="true" hidden></div>
     <article>
         <div id="mapaYEdicion">
@@ -241,7 +253,6 @@
             <button id="btnAceptarConfirmacion" type="button" autofocus>Confirmar</button>
         </div>
     </dialog>
-    <footer></footer>
     <script src="js/Mapa.js"></script>
     <script src="js/EditorMapa.js"></script>
     <script src="js/TipoCampagna.js"></script>

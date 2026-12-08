@@ -59,6 +59,6 @@ Utiliza un .json con todas las campañas, cultivos, superficies y datos de cada 
 ## 9. API / Endpoints
 
 | Método | Descripción |
-|---|---|---|
+|---|---|
 | GET | Obtener la web y cargar los datos |
 | PUT | Modificar el json, unicamente por usuarios de tipo "editor" |

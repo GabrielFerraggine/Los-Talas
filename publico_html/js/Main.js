@@ -619,7 +619,7 @@ function iniciarEdicionMapa() {
 	document.querySelector("#btnIniciarEdicionMapa").hidden = true;
 	document.querySelector(".ayuda-edicion-plano").hidden = false;
 	document.body.classList.add("mapa-en-edicion");
-	for (const id of ["btnAbrir", "btnGuardar", "btnAbrirServidor", "btnGuardarServidor", "btnIniciarSesion", "btnCerrarSesion"]) {
+	for (const id of ["btnIniciarSesion", "btnCerrarSesion", "btnGuardarServidor"]) {
 		const boton = document.getElementById(id);
 		if (boton) {
 			boton.disabled = true;
@@ -639,7 +639,7 @@ function cerrarEdicionMapa() {
 	document.querySelector(".ayuda-edicion-plano").hidden = true;
 	document.body.classList.remove("mapa-en-edicion");
 	restaurarZoomMapa();
-	for (const id of ["btnAbrir", "btnGuardar", "btnAbrirServidor", "btnGuardarServidor", "btnIniciarSesion", "btnCerrarSesion"]) {
+	for (const id of ["btnIniciarSesion", "btnCerrarSesion", "btnGuardarServidor"]) {
 		const boton = document.getElementById(id);
 		if (boton) {
 			boton.disabled = false;
@@ -811,38 +811,6 @@ cuerpoPotreros.addEventListener("change", () => {
 renderizarDatos();
 
 //-----------------------Manejo de datos-----------------------------
-document.getElementById("btnAbrir").addEventListener("click", async () => {
-	try {
-		const datos = await abrirArchivo();
-		listaCampagnas = datos.listaCampagnas;
-		listaPotreros = datos.listaPotreros;
-		listaCultivos = datos.listaCultivos;
-		coloresCultivos = datos.coloresCultivos;
-		hayCambiosSinGuardar = false;
-		hayCambiosEnEdicion = false;
-		renderizarDatos();
-		mostrarEstado("Archivo abierto correctamente.", "success");
-	} catch (error) {
-		mostrarError(error);
-	}
-});
-document.getElementById("btnGuardar").addEventListener("click", async () => {
-	try {
-		if (enEdicion) {
-			if (guardarPotrero()) {
-				hayCambiosSinGuardar = true;
-			}
-			enEdicion = false;
-			hayCambiosEnEdicion = false;
-			renderizarDatos();
-		}
-		await guardarArchivo(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos);
-		hayCambiosSinGuardar = false;
-		mostrarEstado("Archivo guardado correctamente.", "success");
-	} catch (error) {
-		mostrarError(error);
-	}
-});
 document.getElementById("btnEditarPotreros").addEventListener("click", () => {
 	if (!enEdicion) {
 		enEdicion = true;
@@ -1052,24 +1020,9 @@ document.getElementById("bntCrearNuevaCampagna").addEventListener("click", () =>
 		mostrarError(error);
 	}
 });
-document.getElementById("btnAbrirServidor").addEventListener("click", async () => {
-	try {
-		const datos = await cargarDesdePHP();
-		listaCampagnas = datos.listaCampagnas;
-		listaPotreros = datos.listaPotreros;
-		listaCultivos = datos.listaCultivos;
-		coloresCultivos = datos.coloresCultivos;
-		hayCambiosSinGuardar = false;
-		hayCambiosEnEdicion = false;
-		datosPHPDisponibles = true;
-		actualizarInterfazSesion(obtenerUsuarioPHP());
-		renderizarDatos();
-		mostrarEstado("Datos cargados desde el servidor.", "success");
-	} catch (error) {
-		mostrarError(error);
-	}
-});
-document.getElementById("btnGuardarServidor").addEventListener("click", async () => {
+const botonGuardarServidor = document.querySelector("#btnGuardarServidor");
+botonGuardarServidor.addEventListener("click", async () => {
+	botonGuardarServidor.disabled = true;
 	try {
 		if (enEdicion) {
 			if (guardarPotrero()) {
@@ -1081,22 +1034,24 @@ document.getElementById("btnGuardarServidor").addEventListener("click", async ()
 		}
 		await guardarEnPHP(listaCampagnas, listaPotreros, listaCultivos, coloresCultivos);
 		hayCambiosSinGuardar = false;
+		hayCambiosEnEdicion = false;
 		mostrarEstado("Datos guardados en el servidor correctamente.", "success");
 	} catch (error) {
 		mostrarError(error);
+	} finally {
+		botonGuardarServidor.disabled = false;
 	}
 });
 function actualizarInterfazSesion(usuario) {
 	const autenticado = Boolean(usuario);
 	botonIniciarSesion.hidden = autenticado;
 	botonCerrarSesion.hidden = !autenticado;
+	botonGuardarServidor.hidden =
+		!autenticado || !datosPHPDisponibles || usuario.role !== "editor";
 	document.querySelector("#sesionActiva").hidden = !autenticado;
 	document.querySelector("#sesionActiva").textContent = autenticado
 		? `Sesión: ${usuario.user}`
 		: "";
-	document.querySelector("#btnAbrirServidor").hidden = !autenticado;
-	document.querySelector("#btnGuardarServidor").hidden =
-		!autenticado || !datosPHPDisponibles || usuario.role !== "editor";
 }
 
 botonIniciarSesion.addEventListener("click", () => {
